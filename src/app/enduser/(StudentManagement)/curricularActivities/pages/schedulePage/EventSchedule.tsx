@@ -303,7 +303,7 @@ const EventSchedule = () => {
 
   return (
     <>
-      <div className="h-full flex flex-col">
+      <div className="h-full min-w-[700px] flex flex-col xl:min-w-0">
 
         {/* Header */}
         <div className="flex items-center justify-between mb-6">

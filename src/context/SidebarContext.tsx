@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 
 type SidebarContextType = {
   isOpen: boolean;
@@ -11,6 +11,18 @@ const SidebarContext = createContext<SidebarContextType | undefined>(undefined);
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(true);
+
+  useEffect(() => {
+    const mobileViewport = window.matchMedia("(max-width: 575px)");
+    const collapseOnMobile = () => {
+      if (mobileViewport.matches) setIsOpen(false);
+    };
+
+    collapseOnMobile();
+    mobileViewport.addEventListener("change", collapseOnMobile);
+
+    return () => mobileViewport.removeEventListener("change", collapseOnMobile);
+  }, []);
 
   const toggleSidebar = () => setIsOpen((prev) => !prev);
 

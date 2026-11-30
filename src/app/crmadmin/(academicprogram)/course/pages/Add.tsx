@@ -16,7 +16,8 @@ const AddCourse = ({ visible, onClose, UniversityId }: Props) => {
             studyLevel: 0,
             tuationFee: 0,
             currency: "",
-            universityId: ""
+            universityId: "",
+            programTypeId: "",
         },
 
         // resolver: yupResolver(SubjectValidator),

@@ -306,8 +306,8 @@ const Sidebar: React.FC<Props> = ({
         ${containerClassName || 'dark:bg-[#0A0A0A]'}`}
       style={containerStyle}
     >
-      <div className="flex flex-col md:flex-row items-center justify-between px-4 py-2 text-gray-800 dark:text-white bg-white dark:bg-inherit shadow-sm border-y dark:border-white space-y-2 md:space-y-0">
-        <div className="flex items-center justify-center md:justify-start w-full md:w-auto space-x-3">
+      <div className={`flex items-center justify-between ${isOpen ? 'flex-row gap-3 px-4' : 'flex-col gap-2 px-2 md:flex-row md:px-4'} py-2 text-gray-800 dark:text-white bg-white dark:bg-inherit shadow-sm border-y dark:border-white`}>
+        <div className={`flex min-w-0 items-center space-x-3 ${isOpen ? 'w-auto justify-start' : 'w-full justify-center md:w-auto md:justify-start'}`}>
           <Image
             src={adi}
             alt="User"
@@ -317,7 +317,7 @@ const Sidebar: React.FC<Props> = ({
           />
           {isOpen && <span className="text-md font-semibold">{role}</span>}
         </div>
-        <div className="flex justify-center w-full md:w-auto">
+        <div className={`flex justify-center ${isOpen ? 'w-auto' : 'w-full md:w-auto'}`}>
           <DialogButton
             icon={<LogOut className="hover:text-red-500 transition-colors" />}
             onConfirm={handleLogout}

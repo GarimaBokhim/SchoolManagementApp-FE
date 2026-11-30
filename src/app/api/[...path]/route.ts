@@ -3,7 +3,14 @@ import type { NextRequest } from 'next/server'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-const API_BASE_URL = 'https://elitespacenepal.premiumasp.net'
+const DEFAULT_API_BASE_URL = 'https://elitespacenepal.premiumasp.net'
+const configuredApiBaseUrl =
+  process.env.API_URL?.trim() ||
+  process.env.NEXT_PUBLIC_API_URL?.trim() ||
+  DEFAULT_API_BASE_URL
+const API_BASE_URL = configuredApiBaseUrl
+  .replace(/\/swagger\/index\.html\/?$/i, '')
+  .replace(/\/+$/, '')
 const ASSET_PROXY_PREFIX = '/api/assets'
 
 const REQUEST_HEADERS = ['accept', 'authorization', 'content-type', 'cookie']

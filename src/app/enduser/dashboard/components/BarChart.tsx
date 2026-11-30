@@ -134,12 +134,12 @@ export default function BarChartSection() {
   const colors = modeColors[selectedMode.name] ?? modeColors.Attendance;
 
   return (
-    <div className="w-full text-text rounded-lg shadow-md p-4 pr-8 border border-[#035BBA] h-full dark:bg-[#171717]">
+    <div className="flex h-full min-h-[380px] w-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
       {/* Controls row */}
-      <div className="flex items-center justify-between mb-3 h-[10%]">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <Listbox value={selectedMode} onChange={setSelectedMode}>
           <div className="relative">
-            <ListboxButton className="flex space-x-1 justify-center items-center border border-[#035BBA] px-3 py-1 rounded text-[#035BBA] font-normal text-sm focus:outline-none">
+            <ListboxButton className="flex items-center justify-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
               <span>{selectedMode.name}</span>
               <ChevronDown className="pointer-events-none size-4" />
             </ListboxButton>
@@ -160,13 +160,9 @@ export default function BarChartSection() {
           </div>
         </Listbox>
 
-        <span className="text-sm font-semibold text-gray-500 dark:text-gray-400">
-          Chart
-        </span>
-
         <Listbox value={selectedTime} onChange={setSelectedTime}>
           <div className="relative">
-            <ListboxButton className="flex space-x-1 justify-center items-center border border-[#035BBA] px-3 py-1 rounded text-[#035BBA] font-normal text-sm focus:outline-none">
+            <ListboxButton className="flex items-center justify-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
               <span>{selectedTime.name}</span>
               <ChevronDown className="pointer-events-none size-4" />
             </ListboxButton>
@@ -189,9 +185,9 @@ export default function BarChartSection() {
       </div>
 
       {/* Chart area */}
-      <div className="mt-2 h-[85%] w-full">
+      <div className="mt-2 min-h-0 flex-1">
         <ChartContainer
-          className="h-full w-full"
+          className="h-[290px] w-full sm:h-[320px]"
           config={{
             value: {
               label: selectedMode.name,

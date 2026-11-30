@@ -2,6 +2,7 @@
 
 import { useGetSchoolById } from "@/app/admin/Setup/School/hooks";
 import { LocateIcon, Mail, Phone } from "lucide-react";
+import { useState } from "react";
 
 type Props = {
   schoolId: string;
@@ -72,6 +73,7 @@ const resolveImageUrl = (
 export default function SchoolInfoCard({
   schoolId,
 }: Props) {
+  const [logoFailed, setLogoFailed] = useState(false);
   const {
     data: schoolData,
     isLoading,
@@ -85,18 +87,14 @@ export default function SchoolInfoCard({
 
   if (isLoading) {
     return (
-      <div className="relative bg-green-700 text-white rounded-lg shadow-md overflow-hidden p-6">
-        <div className="flex gap-4">
-          <div className="w-20 h-20 bg-white/20 rounded-full animate-pulse flex-shrink-0" />
-
-          <div className="flex-1 space-y-3">
-            <div className="h-7 w-48 bg-white/20 rounded animate-pulse" />
-
-            <div className="space-y-2">
-              <div className="h-4 w-64 bg-white/20 rounded animate-pulse" />
-              <div className="h-4 w-56 bg-white/20 rounded animate-pulse" />
-              <div className="h-4 w-40 bg-white/20 rounded animate-pulse" />
-            </div>
+      <div className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-5 shadow-md dark:from-slate-800 dark:to-slate-800 sm:p-6">
+        <div className="grid animate-pulse grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[4rem_minmax(0,1fr)] sm:gap-x-5">
+          <div className="h-14 w-14 shrink-0 rounded-xl bg-white/20 sm:h-16 sm:w-16" />
+          <div className="h-7 w-48 max-w-full rounded-lg bg-white/20" />
+          <div className="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2 md:col-span-1 md:col-start-2">
+            <div className="h-4 w-20 rounded bg-white/15" />
+            <div className="h-4 w-36 rounded bg-white/15" />
+            <div className="h-4 w-24 rounded bg-white/15" />
           </div>
         </div>
       </div>
@@ -104,65 +102,57 @@ export default function SchoolInfoCard({
   }
 
   return (
-    <div className="relative bg-gradient-to-r from-[#1877F2] to-[#0A66FF] dark:from-[#0A0A0A] dark:to-[#111] text-white rounded-lg shadow-md overflow-hidden p-6">
-      <div className="flex gap-4">
-        {/* School Logo */}
-        <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center overflow-hidden shadow-md flex-shrink-0">
-          {logoUrl ? (
+    <section className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-5 text-white shadow-md dark:from-slate-800 dark:to-slate-800 sm:p-6">
+      <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[4rem_minmax(0,1fr)] sm:gap-x-5">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white/15 p-1 sm:h-16 sm:w-16">
+          {logoUrl && !logoFailed ? (
             <img
               src={logoUrl}
               alt="School Logo"
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                console.error(
-                  "Failed to load school logo:",
-                  logoUrl
-                );
-
-                e.currentTarget.style.display = "none";
-              }}
+              className="h-full w-full rounded-lg object-cover"
+              onError={() => setLogoFailed(true)}
             />
           ) : (
-            <span className="text-sm font-bold text-gray-700">
+            <span className="text-2xl font-bold tracking-wide text-white">
               {schoolData?.shortName?.charAt(0) ?? "S"}
             </span>
           )}
         </div>
 
-        {/* School Information */}
-        <div className="flex-1 space-y-3">
-          <h2 className="text-2xl font-bold">
+        <div className="min-w-0 flex-1">
+          <h2 className="break-words text-2xl font-bold tracking-tight sm:text-[28px]">
             {schoolData?.name ?? "—"}
 
-            <span className="text-xs font-normal pl-2">
-              (Estd 2065 BS)
+            <span className="mt-2 inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-blue-50 sm:ml-3 sm:mt-0 sm:align-middle">
+              Estd 2065 BS
             </span>
           </h2>
 
-          <div className="flex flex-wrap gap-6 text-sm">
-            <div className="flex items-center">
-              <LocateIcon className="mr-2 shrink-0 w-4 h-4" />
-              <span>
-                {schoolData?.address ?? "—"}
-              </span>
-            </div>
+        </div>
 
-            <div className="flex items-center">
-              <Mail className="mr-2 shrink-0 w-4 h-4" />
-              <span>
-                {schoolData?.email ?? "—"}
-              </span>
-            </div>
+        <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 md:col-span-1 md:col-start-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <LocateIcon className="h-4 w-4 shrink-0 text-blue-100" />
+            <span className="break-words text-base font-medium leading-5 text-white/95">
+              {schoolData?.address ?? "—"}
+            </span>
+          </div>
 
-            <div className="flex items-center">
-              <Phone className="mr-2 shrink-0 w-4 h-4" />
-              <span>
-                {schoolData?.contactNumber ?? "—"}
-              </span>
-            </div>
+          <div className="flex min-w-0 items-center gap-2">
+            <Mail className="h-4 w-4 shrink-0 text-blue-100" />
+            <span className="break-all text-base font-medium leading-5 text-white/95">
+              {schoolData?.email ?? "—"}
+            </span>
+          </div>
+
+          <div className="flex min-w-0 items-center gap-2">
+            <Phone className="h-4 w-4 shrink-0 text-blue-100" />
+            <span className="whitespace-nowrap text-base font-medium leading-5 text-white/95">
+              {schoolData?.contactNumber ?? "—"}
+            </span>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

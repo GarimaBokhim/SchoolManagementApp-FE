@@ -27,6 +27,7 @@ type Props = {
     onClose: () => void
     inquiry?: InquiryResponse
     inquiryId?: string
+    isPublic?: boolean
 }
 
 type CountrySelection = {
@@ -35,13 +36,45 @@ type CountrySelection = {
     coursesMap: Record<string, any[]>
 }
 
+type PublicDateFieldProps = {
+    form: UseFormReturn<AddInquiryPayload>
+    name: 'dateOfBirth' | 'trainingStartDate' | 'trainingEndDate'
+    label: string
+    required?: boolean
+}
+
+const PublicDateField = ({
+    form,
+    name,
+    label,
+    required = false,
+}: PublicDateFieldProps) => (
+    <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        <span>
+            {label}
+            {required && <span className="ml-1 text-red-500">*</span>}
+        </span>
+        <input
+            type="date"
+            {...form.register(name, required ? { required: `${label} is required` } : {})}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        />
+        {form.formState.errors[name]?.message && (
+            <span className="text-sm text-red-600">
+                {form.formState.errors[name]?.message}
+            </span>
+        )}
+    </label>
+)
+
 const AddInquiryForm = ({
     form,
     onClose,
     inquiry,
     inquiryId,
+    isPublic = false,
 }: Props) => {
-    const addInquiry = useAddInquiry()
+    const addInquiry = useAddInquiry(isPublic)
     const updateInquiry = useUpdateInquiry()
 
     const { handleError, clearError } = useErrorHandler()
@@ -56,7 +89,15 @@ const AddInquiryForm = ({
 
     const [selectedCountries, setSelectedCountries] = useState<string[]>([])
 
-    const { data: countries = [] } = useGetAllCountry()
+    const {
+        data: countries = [],
+        isLoading: isCountriesLoading,
+        isError: isCountriesError,
+        error: countriesError,
+    } = useGetAllCountry()
+    const countriesErrorStatus = (
+        countriesError as { response?: { status?: number } } | null
+    )?.response?.status
 
     const initializedInquiryId = useRef<string | null>(null)
 
@@ -76,6 +117,7 @@ const AddInquiryForm = ({
                 }
             },
             enabled: !!countryId,
+            retry: false,
         })),
     })
 
@@ -133,6 +175,7 @@ const AddInquiryForm = ({
                 }
             },
             enabled: !!university.id,
+            retry: false,
         })),
     })
 
@@ -738,8 +781,28 @@ const AddInquiryForm = ({
 
         const values = form.getValues()
 
+        if (isPublic && !values.gender) {
+            form.setError('gender', {
+                type: 'required',
+                message: 'Please select your gender',
+            })
+            return
+        }
+
+        if (isPublic && !values.educationLevel) {
+            form.setError('educationLevel', {
+                type: 'required',
+                message: 'Please select your education level',
+            })
+            return
+        }
+
         const payload: AddInquiryPayload = {
             ...values,
+            dateOfBirth:
+                isPublic && /^\d{4}-\d{2}-\d{2}$/.test(values.dateOfBirth)
+                    ? `${values.dateOfBirth}T00:00:00.000Z`
+                    : values.dateOfBirth,
             countries: countriesPayload,
         }
 
@@ -831,27 +894,41 @@ const AddInquiryForm = ({
     // ============================================================
 
     return (
-        <div className="inset-0 flex items-center justify-center w-full h-full">
-            <div className="w-full h-[100%] bg-[#ffffff] dark:bg-[#27272a] p-4 overflow-auto relative dark:text-white">
+        <div className={isPublic ? 'w-full' : 'inset-0 flex items-center justify-center w-full h-full'}>
+            <div className={isPublic
+                ? 'w-full bg-white p-4 text-slate-900 sm:p-6'
+                : 'w-full h-[100%] bg-[#ffffff] dark:bg-[#27272a] p-4 overflow-auto relative dark:text-white'
+            }>
                 <fieldset>
                     {/* ====================================================
                         HEADER
                     ==================================================== */}
 
-                    <div className="flex justify-between items-center mb-6">
-                        <h1 className="text-xl font-semibold text-gray-800 dark:text-gray-50">
-                            {inquiry
-                                ? 'Edit Inquiry'
-                                : 'Add Inquiry'}
-                        </h1>
-
-                        <button
-                            type="button"
-                            onClick={handleClose}
-                            className="text-red-400 text-2xl hover:text-red-500"
-                        >
-                            <X strokeWidth={3} />
-                        </button>
+                    <div className="mb-6 flex items-center justify-between">
+                        <div>
+                            <h1 className="text-xl font-semibold text-gray-800 dark:text-gray-50">
+                                {isPublic
+                                    ? 'Student Inquiry Form'
+                                    : inquiry
+                                        ? 'Edit Inquiry'
+                                        : 'Add Inquiry'}
+                            </h1>
+                            {isPublic && (
+                                <p className="mt-1 text-sm text-slate-500">
+                                    Share your details and study preferences with our admissions team.
+                                </p>
+                            )}
+                        </div>
+                        {!isPublic && (
+                            <button
+                                type="button"
+                                onClick={handleClose}
+                                className="text-red-400 text-2xl hover:text-red-500"
+                                aria-label="Close inquiry form"
+                            >
+                                <X strokeWidth={3} />
+                            </button>
+                        )}
                     </div>
 
                     {/* ====================================================
@@ -886,17 +963,27 @@ const AddInquiryForm = ({
                                 label="Email"
                                 form={form}
                                 name="email"
+                                inputType="email"
                                 placeholder="Enter email"
                                 required
                             />
 
-                            <InputElement
-                                label="Date of Birth"
-                                form={form}
-                                name="dateOfBirth"
-                                type="date"
-                                required
-                            />
+                            {isPublic ? (
+                                <PublicDateField
+                                    label="Date of Birth"
+                                    form={form}
+                                    name="dateOfBirth"
+                                    required
+                                />
+                            ) : (
+                                <InputElement
+                                    label="Date of Birth"
+                                    form={form}
+                                    name="dateOfBirth"
+                                    inputType="date"
+                                    required
+                                />
+                            )}
 
                             <AppCombobox
                                 label="Gender"
@@ -928,6 +1015,7 @@ const AddInquiryForm = ({
                                 getValue={(o) =>
                                     o?.id ?? ''
                                 }
+                                required={isPublic}
                             />
 
                             <InputElement
@@ -1064,7 +1152,7 @@ const AddInquiryForm = ({
                                 label="Band Score"
                                 form={form}
                                 name="bandScore"
-                                type="number"
+                                inputType="number"
                                 placeholder="Enter band score"
 
                             />
@@ -1094,19 +1182,35 @@ const AddInquiryForm = ({
                                 placeholder="Enter institution"
                             />
 
-                            <InputElement
-                                label="Training Start Date"
-                                form={form}
-                                name="trainingStartDate"
-                                type="date"
-                            />
+                            {isPublic ? (
+                                <PublicDateField
+                                    label="Training Start Date"
+                                    form={form}
+                                    name="trainingStartDate"
+                                />
+                            ) : (
+                                <InputElement
+                                    label="Training Start Date"
+                                    form={form}
+                                    name="trainingStartDate"
+                                    inputType="date"
+                                />
+                            )}
 
-                            <InputElement
-                                label="Training End Date"
-                                form={form}
-                                name="trainingEndDate"
-                                type="date"
-                            />
+                            {isPublic ? (
+                                <PublicDateField
+                                    label="Training End Date"
+                                    form={form}
+                                    name="trainingEndDate"
+                                />
+                            ) : (
+                                <InputElement
+                                    label="Training End Date"
+                                    form={form}
+                                    name="trainingEndDate"
+                                    inputType="date"
+                                />
+                            )}
 
                             <InputElement
                                 label="Training Remarks"
@@ -1115,6 +1219,31 @@ const AddInquiryForm = ({
                                 placeholder="Enter training remarks"
                             />
                         </div>
+
+                        {isPublic && (
+                            <div className="mt-8 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+                                <div className="col-span-full">
+                                    <h3 className="text-lg font-semibold text-gray-900">
+                                        Additional Details
+                                    </h3>
+                                </div>
+                                <InputElement
+                                    label="How did you hear about us?"
+                                    form={form}
+                                    name="source"
+                                    placeholder="e.g. Friend, social media, or website"
+                                />
+                                <label className="flex flex-col gap-1 text-sm font-medium text-slate-700 md:col-span-2">
+                                    <span>Questions, feedback, or suggestions</span>
+                                    <textarea
+                                        rows={4}
+                                        {...form.register('feedBackOrSuggestion')}
+                                        placeholder="Tell us anything else that would help us guide you."
+                                        className="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                    />
+                                </label>
+                            </div>
+                        )}
 
                         {/* ====================================================
                             INTERESTED PROGRAM
@@ -1128,7 +1257,7 @@ const AddInquiryForm = ({
                             <div className="border rounded-xl overflow-hidden">
                                 {/* HEADER */}
 
-                                <div className="grid grid-cols-3 bg-gray-100 dark:bg-gray-800 font-semibold">
+                                <div className={`${isPublic ? 'hidden md:grid' : 'grid'} grid-cols-3 bg-gray-100 font-semibold dark:bg-gray-800`}>
                                     <div className="p-3 border-r">
                                         Country
                                     </div>
@@ -1144,7 +1273,21 @@ const AddInquiryForm = ({
 
                                 {/* COUNTRIES */}
 
-                                {countries.map(
+                                {isCountriesLoading ? (
+                                    <p className="col-span-3 p-4 text-sm text-slate-500">
+                                        Loading available countries...
+                                    </p>
+                                ) : isCountriesError ? (
+                                    <p className="col-span-3 p-4 text-sm text-red-600" role="alert">
+                                        {isPublic && countriesErrorStatus === 401
+                                            ? 'The country API returned 401. The backend must allow anonymous access to GetAllCountry for public inquiries.'
+                                            : 'Countries could not be loaded. Please refresh the page and try again.'}
+                                    </p>
+                                ) : countries.length === 0 ? (
+                                    <p className="col-span-3 p-4 text-sm text-slate-500">
+                                        No countries are currently available.
+                                    </p>
+                                ) : countries.map(
                                     (
                                         country: any
                                     ) => {
@@ -1158,19 +1301,33 @@ const AddInquiryForm = ({
                                                         .id ===
                                                     country.id
                                             )
+                                        const selectedCountryIndex =
+                                            selectedCountries.indexOf(country.id)
+                                        const universityResult =
+                                            selectedCountryIndex >= 0
+                                                ? universityResults[selectedCountryIndex]
+                                                : undefined
+                                        const universityErrorStatus = (
+                                            universityResult?.error as {
+                                                response?: { status?: number }
+                                            } | null
+                                        )?.response?.status
+                                        const availableUniversities =
+                                            universitiesMap?.[country.id] ?? []
 
                                         return (
                                             <div
                                                 key={
                                                     country.id
                                                 }
-                                                className="grid grid-cols-3 border-t min-h-[80px]"
+                                                className={`grid ${isPublic ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-3'} min-h-[80px] border-t`}
                                             >
                                                 {/* ====================================================
                                                     COUNTRY
                                                 ==================================================== */}
 
-                                                <div className="p-3 border-r">
+                                                <div className={`p-3 ${isPublic ? 'border-b md:border-b-0 md:border-r' : 'border-r'}`}>
+                                                    {isPublic && <span className="mb-1 block text-xs font-semibold uppercase text-slate-500 md:hidden">Country</span>}
                                                     <label className="flex items-center gap-2 cursor-pointer">
                                                         <input
                                                             type="checkbox"
@@ -1196,59 +1353,42 @@ const AddInquiryForm = ({
                                                     UNIVERSITY
                                                 ==================================================== */}
 
-                                                <div className="p-3 border-r space-y-2">
-                                                    {selectedCountries.includes(
-                                                        country.id
-                                                    ) &&
-                                                        (
-                                                            universitiesMap?.[
-                                                            country
-                                                                .id
-                                                            ] ??
-                                                            []
-                                                        ).map(
-                                                            (
-                                                                university: any
-                                                            ) => {
-                                                                const isSelected =
-                                                                    selection?.universities?.some(
-                                                                        (
-                                                                            item: any
-                                                                        ) =>
-                                                                            item.id ===
-                                                                            university.id
-                                                                    ) ??
-                                                                    false
+                                                <div className={`space-y-2 p-3 ${isPublic ? 'border-b md:border-b-0 md:border-r' : 'border-r'}`}>
+                                                    {isPublic && <span className="mb-1 block text-xs font-semibold uppercase text-slate-500 md:hidden">Universities</span>}
+                                                    {selectedCountries.includes(country.id) && (
+                                                        universityResult?.isLoading ? (
+                                                            <p className="text-sm text-slate-500">Loading universities...</p>
+                                                        ) : universityResult?.isError ? (
+                                                            <p className="text-sm text-red-600" role="alert">
+                                                                {isPublic && universityErrorStatus === 401
+                                                                    ? 'The university API returned 401. Anonymous access is required.'
+                                                                    : 'Universities could not be loaded.'}
+                                                            </p>
+                                                        ) : availableUniversities.length === 0 ? (
+                                                            <p className="text-sm text-slate-500">No universities are available for this country.</p>
+                                                        ) : availableUniversities.map((university: any) => {
+                                                            const isSelected =
+                                                                selection?.universities?.some(
+                                                                    (item: any) => item.id === university.id
+                                                                ) ?? false
 
-                                                                return (
-                                                                    <label
-                                                                        key={
-                                                                            university.id
+                                                            return (
+                                                                <label
+                                                                    key={university.id}
+                                                                    className="flex items-center gap-2 cursor-pointer"
+                                                                >
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={isSelected}
+                                                                        onChange={() =>
+                                                                            handleUniversityToggle(country.id, university)
                                                                         }
-                                                                        className="flex items-center gap-2 cursor-pointer"
-                                                                    >
-                                                                        <input
-                                                                            type="checkbox"
-                                                                            checked={
-                                                                                isSelected
-                                                                            }
-                                                                            onChange={() =>
-                                                                                handleUniversityToggle(
-                                                                                    country.id,
-                                                                                    university
-                                                                                )
-                                                                            }
-                                                                        />
-
-                                                                        <span>
-                                                                            {
-                                                                                university.name
-                                                                            }
-                                                                        </span>
-                                                                    </label>
-                                                                )
-                                                            }
-                                                        )}
+                                                                    />
+                                                                    <span>{university.name}</span>
+                                                                </label>
+                                                            )
+                                                        })
+                                                    )}
                                                 </div>
 
                                                 {/* ====================================================
@@ -1256,6 +1396,27 @@ const AddInquiryForm = ({
                                                 ==================================================== */}
 
                                                 <div className="p-3 space-y-2">
+                                                    {isPublic && selection?.universities?.map((university) => {
+                                                        const courseQueryIndex = allUniversities.findIndex(
+                                                            (item) => item.id === university.id
+                                                        )
+                                                        const courseResult = courseResults[courseQueryIndex]
+                                                        if (!courseResult?.isError) return null
+
+                                                        const courseErrorStatus = (
+                                                            courseResult.error as {
+                                                                response?: { status?: number }
+                                                            } | null
+                                                        )?.response?.status
+
+                                                        return (
+                                                            <p key={`course-error-${university.id}`} className="text-sm text-red-600" role="alert">
+                                                                {courseErrorStatus === 401
+                                                                    ? 'The course API returned 401. Anonymous access is required.'
+                                                                    : 'Courses could not be loaded.'}
+                                                            </p>
+                                                        )
+                                                    })}
                                                     {selection?.universities?.flatMap(
                                                         (
                                                             university: any
@@ -1327,11 +1488,9 @@ const AddInquiryForm = ({
                         <div className="flex justify-center mt-6">
                             <ButtonElement
                                 type="submit"
-                                text={
-                                    inquiry
-                                        ? 'Update Inquiry'
-                                        : 'Submit'
-                                }
+                                text={addInquiry.isPending ? 'Submitting...' : inquiry ? 'Update Inquiry' : 'Submit Inquiry'}
+                                disabled={addInquiry.isPending || updateInquiry.isPending}
+                                isLoading={addInquiry.isPending || updateInquiry.isPending}
                             />
                         </div>
                     </form>

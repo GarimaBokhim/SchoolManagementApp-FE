@@ -13,7 +13,7 @@ interface IInput {
   onChangeSelectedDate?: (date: string) => void;
   isExpiryDate?: boolean;
   name: string;
-  inputType?: "text" | "date" | "file" | "password" | "number" | "time";
+  inputType?: "text" | "date" | "email" | "file" | "password" | "number" | "time";
   placeholder?: string;
   required?: boolean;
   accept?: string;

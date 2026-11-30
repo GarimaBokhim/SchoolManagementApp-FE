@@ -1,12 +1,15 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { BookOpen, Filter, RotateCcw } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BookOpen, Edit, Filter, MoreVertical, Plus, RotateCcw, Trash } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { Toaster } from 'react-hot-toast'
 import Pagination from '@/components/Pagination'
 import { ButtonElement } from '@/components/Buttons/ButtonElement'
-import { useGetAllWaterTariff } from '../hooks'
+import { useDeleteWaterTariff, useGetAllWaterTariff } from '../hooks'
+import { WaterTariffResponse } from '../types/IWaterTariff'
+import AddWaterTariff from '../pages/Add'
+import EditWaterTariff from '../pages/Edit'
 
 interface FilterFormData {
     name: string
@@ -18,8 +21,105 @@ interface SearchParam {
     isPagination: boolean
 }
 
+interface ActionMenuProps {
+    waterTariff: WaterTariffResponse
+    onEdit: (waterTariff: WaterTariffResponse) => void
+    onDelete: (id: string) => void
+}
+
+const ActionMenu = ({ waterTariff, onEdit, onDelete }: ActionMenuProps) => {
+    const [open, setOpen] = useState(false)
+    const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const menuRef = useRef<HTMLDivElement>(null)
+
+    const calculatePosition = useCallback(() => {
+        if (!buttonRef.current) return
+        const rect = buttonRef.current.getBoundingClientRect()
+        const menuHeight = 88
+        const openUpward = window.innerHeight - rect.bottom < menuHeight + 8
+        setMenuStyle({
+            position: 'fixed',
+            right: window.innerWidth - rect.right,
+            top: openUpward ? rect.top - menuHeight - 4 : rect.bottom + 4,
+            width: 180,
+            zIndex: 9999,
+        })
+    }, [])
+
+    useEffect(() => {
+        if (!open) return
+        const handleOutsideClick = (event: MouseEvent) => {
+            const target = event.target as Node
+            if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) {
+                setOpen(false)
+            }
+        }
+        const updatePosition = () => calculatePosition()
+        document.addEventListener('mousedown', handleOutsideClick)
+        window.addEventListener('scroll', updatePosition, true)
+        window.addEventListener('resize', updatePosition)
+        return () => {
+            document.removeEventListener('mousedown', handleOutsideClick)
+            window.removeEventListener('scroll', updatePosition, true)
+            window.removeEventListener('resize', updatePosition)
+        }
+    }, [calculatePosition, open])
+
+    const runAction = (action: (tariff: WaterTariffResponse) => void) => {
+        action(waterTariff)
+        setOpen(false)
+    }
+
+    return (
+        <div className="flex justify-center">
+            <button
+                ref={buttonRef}
+                type="button"
+                onClick={() => {
+                    if (!open) calculatePosition()
+                    setOpen((current) => !current)
+                }}
+                className="rounded-full p-1 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+                title="Actions"
+                aria-label={`Actions for ${waterTariff.name}`}
+                aria-expanded={open}
+            >
+                <MoreVertical size={18} className="text-gray-600 dark:text-gray-300" />
+            </button>
+            {open && (
+                <div
+                    ref={menuRef}
+                    style={menuStyle}
+                    className="rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+                >
+                    <button
+                        type="button"
+                        onClick={() => runAction(onEdit)}
+                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+                    >
+                        <Edit size={14} /> Edit
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            onDelete(waterTariff.id)
+                            setOpen(false)
+                        }}
+                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-gray-100 dark:text-red-400 dark:hover:bg-gray-700"
+                    >
+                        <Trash size={14} /> Delete
+                    </button>
+                </div>
+            )}
+        </div>
+    )
+}
+
 const AllWaterTariffForm = () => {
     const [openFilter, setOpenFilter] = useState(false)
+    const [showAdd, setShowAdd] = useState(false)
+    const [editWaterTariff, setEditWaterTariff] = useState<WaterTariffResponse | null>(null)
     const [params, setParams] = useState('')
     const [paginationParams, setPaginationParams] = useState({
         pageSize: 10,
@@ -43,6 +143,17 @@ const AllWaterTariffForm = () => {
     }, [paginationParams, params])
 
     const { data, isLoading, error } = useGetAllWaterTariff(queryParams)
+    const deleteWaterTariff = useDeleteWaterTariff()
+
+    const handleEdit = (waterTariff: WaterTariffResponse) => {
+        setEditWaterTariff(waterTariff)
+    }
+
+    const closeEdit = () => setEditWaterTariff(null)
+
+    const handleDelete = (id: string) => {
+        deleteWaterTariff.mutate(id)
+    }
 
     const handlePageChange = (pageParams: SearchParam) => {
         setPaginationParams((current) => ({
@@ -106,13 +217,22 @@ const AllWaterTariffForm = () => {
                 <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-[#353535]">
                     <div className="flex w-full items-center justify-between p-3 px-4 pt-4">
                         <h1 className="text-xl font-semibold dark:text-white">All WaterTariff</h1>
-                        <ButtonElement
-                            type="button"
-                            text="Filter"
-                            icon={<Filter size={14} />}
-                            onClick={() => setOpenFilter((current) => !current)}
-                            className="!bg-emerald-600 hover:!bg-emerald-700"
-                        />
+                        <div className="flex gap-2">
+                            <ButtonElement
+                                type="button"
+                                text="Add Water Tariff"
+                                icon={<Plus size={14} />}
+                                onClick={() => setShowAdd(true)}
+                                className="!bg-emerald-600 hover:!bg-emerald-700"
+                            />
+                            <ButtonElement
+                                type="button"
+                                text="Filter"
+                                icon={<Filter size={14} />}
+                                onClick={() => setOpenFilter((current) => !current)}
+                                className="!bg-emerald-600 hover:!bg-emerald-700"
+                            />
+                        </div>
                     </div>
 
                     {openFilter && (
@@ -161,12 +281,13 @@ const AllWaterTariffForm = () => {
                                         <th className="px-4 py-3 text-left">Effective From</th>
                                         <th className="px-4 py-3 text-left">Minimum Units</th>
                                         <th className="px-4 py-3 text-left">Minimum Charges</th>
+                                        <th className="px-4 py-3 text-center">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {(data?.Items ?? []).length === 0 ? (
                                         <tr>
-                                            <td colSpan={5} className="p-4 text-center italic text-gray-500 dark:text-gray-400">
+                                            <td colSpan={6} className="p-4 text-center italic text-gray-500 dark:text-gray-400">
                                                 No WaterTariff found.
                                             </td>
                                         </tr>
@@ -189,7 +310,14 @@ const AllWaterTariffForm = () => {
                                                     {tariff.minUnits}
                                                 </td>
                                                 <td className="px-4 py-3 text-gray-800 dark:text-gray-100">
-                                                    {tariff.minCharges}
+                                                    {tariff.minCharge ?? tariff.minCharges}
+                                                </td>
+                                                <td className="px-4 py-3 text-center">
+                                                    <ActionMenu
+                                                        waterTariff={tariff}
+                                                        onEdit={handleEdit}
+                                                        onDelete={handleDelete}
+                                                    />
                                                 </td>
                                             </tr>
                                         ))
@@ -216,6 +344,17 @@ const AllWaterTariffForm = () => {
                     </div>
                 )}
             </div>
+            <AddWaterTariff
+                visible={showAdd}
+                onClose={() => setShowAdd(false)}
+            />
+            {editWaterTariff && (
+                <EditWaterTariff
+                    visible={Boolean(editWaterTariff)}
+                    onClose={closeEdit}
+                    waterTariff={editWaterTariff}
+                />
+            )}
         </>
     )
 }

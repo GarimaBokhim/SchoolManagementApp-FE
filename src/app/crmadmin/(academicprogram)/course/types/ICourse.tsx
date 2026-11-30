@@ -5,6 +5,7 @@ export interface AddCoursePayload {
     tuationFee: number
     currency: string
     universityId: string | null
+    programTypeId: string
 }
 
 
@@ -15,6 +16,7 @@ export interface AddCourseResponse {
     tuationFee: number
     currency: string
     universityId: string
+    programTypeId: string
 }
 
 
@@ -26,6 +28,7 @@ export interface CourseResponse {
     tuationFee: number
     currency: string
     universityId: string
+    programTypeId: string
     universityName: string
 }
 
@@ -39,4 +42,5 @@ export interface UpdateCoursePayload {
     tuationFee: number
     currency: string
     universityId: string
+    programTypeId: string
 }

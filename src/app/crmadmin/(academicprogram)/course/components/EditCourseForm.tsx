@@ -16,6 +16,7 @@ import useErrorHandler from "@/components/helpers/ErrorHandling";
 
 import { UpdateCoursePayload } from "../types/ICourse";
 import { useUpdateCourse, useGetAllUniversity } from "../hooks";
+import { useGetAllProgramType } from "../../programtype/hooks";
 import { AppCombobox } from "@/components/Input/ComboBox";
 
 
@@ -38,6 +39,10 @@ const EditCourseForm = ({ form, onClose, CourseId, }: Props) => {
     const { handleError, clearError } = useErrorHandler();
 
     const { data: university } = useGetAllUniversity();
+    const { data: programTypeData } = useGetAllProgramType(
+        '?pageSize=1000&pageIndex=1&IsPagination=false'
+    );
+    const programTypes = programTypeData?.Items ?? [];
     const { handleSubmit } = form;
 
 
@@ -74,6 +79,7 @@ const EditCourseForm = ({ form, onClose, CourseId, }: Props) => {
 
     const universityId = form.watch("universityId");
     const studyLevel = form.watch("studyLevel") ?? 0;
+    const programTypeId = form.watch("programTypeId");
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm ml-[16%]">
             <div className="bg-white dark:bg-[#27272a] w-full max-w-5xl p-5 rounded-lg overflow-auto max-h-[90vh]">
@@ -128,6 +134,27 @@ const EditCourseForm = ({ form, onClose, CourseId, }: Props) => {
                             label="TuationFee"
                             form={form}
                             name="tuationFee"
+                            required
+                        />
+
+                        <AppCombobox
+                            label="Program Type"
+                            dropdownPositionClass="absolute z-20"
+                            name="programTypeId"
+                            form={form}
+                            value={programTypeId}
+                            options={programTypes}
+                            selected={
+                                programTypes.find((programType) => programType.id === programTypeId) ?? null
+                            }
+                            onSelect={(programType) => {
+                                form.setValue("programTypeId", programType?.id ?? "", {
+                                    shouldValidate: true,
+                                    shouldDirty: true,
+                                });
+                            }}
+                            getLabel={(programType) => programType?.name ?? ""}
+                            getValue={(programType) => programType?.id ?? ""}
                             required
                         />
 

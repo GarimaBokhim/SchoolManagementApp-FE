@@ -23,7 +23,8 @@ const EditCourse = ({ visible, onClose, CourseId }: Props) => {
             studyLevel: 0,
             tuationFee: 0,
             currency: "",
-            universityId: ""
+            universityId: "",
+            programTypeId: ""
         },
     });
 
@@ -38,7 +39,8 @@ const EditCourse = ({ visible, onClose, CourseId }: Props) => {
             studyLevel: CourseData.studyLevel ?? 0,
             tuationFee: CourseData.tuationFee ?? 0,
             currency: CourseData.currency ?? "",
-            universityId: CourseData.universityId ?? ""
+            universityId: CourseData.universityId ?? "",
+            programTypeId: CourseData.programTypeId ?? ""
 
         });
     }, [CourseData, reset]);

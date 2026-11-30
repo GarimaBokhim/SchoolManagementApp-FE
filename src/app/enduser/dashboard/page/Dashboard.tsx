@@ -23,7 +23,7 @@ const Dashboard: React.FC = () => {
   const { data: allNotice, isLoading: noticesLoading } = useGetAllNotices();
   const { data: students, isLoading: studentsLoading } = useGetAllStudents();
   const { data: staffs, isLoading: staffsLoading } = useGetAllAcademicTeams();
-  const { data: school, isLoading: schoolLoading } = useGetAllSchool();
+  const { isLoading: schoolLoading } = useGetAllSchool();
   const { data: feeDetails, isLoading: feeDetailsLoading } = useGetTotalFeeDetails();
 
   useEffect(() => {
@@ -53,11 +53,12 @@ const Dashboard: React.FC = () => {
     feeDetailsLoading
   ) {
     return (
-      <div className="bg-[#FBFBFB] dark:bg-[#0A0A0A] min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600 dark:text-gray-400">Loading dashboard...</p>
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div
+          role="status"
+          aria-label="Loading"
+          className="h-10 w-10 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600 dark:border-slate-700 dark:border-t-blue-400"
+        />
       </div>
     );
   }
@@ -98,61 +99,61 @@ const Dashboard: React.FC = () => {
   ];
 
   return (
-    <div className="bg-[#FBFBFB] dark:bg-[#0A0A0A]">
-      <div className="p-6 flex flex-col gap-6">
+    <div className="min-h-full min-w-0 bg-gradient-to-br from-slate-50 via-white to-blue-50/50 text-slate-900 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 dark:text-slate-100">
+      <div className="mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-5 p-4 sm:p-6">
         {schoolId && <SchoolInfoCard schoolId={schoolId} />}
 
         {!schoolId && (
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 text-center">
-            <p className="text-yellow-800 dark:text-yellow-200">
-              No school selected. Please select a school to view details.
-            </p>
+          <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/30 dark:text-amber-200">
+            <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500" />
+            <p>No school selected. Please select a school to view details.</p>
           </div>
         )}
 
         <QuickActions />
         <StatCard cards={cards} />
 
-        <div className="flex gap-6">
-          <div className="w-[70%]">
+        <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-10">
+          <section className="min-w-0 xl:col-span-7" aria-label="School activity">
             <BarChartSection />
-          </div>
+          </section>
 
-          <div className="w-[30%] bg-white dark:bg-[#171717] p-6 rounded-2xl border border-[#4e97f1] overflow-auto">
-            <h3 className="text-lg font-bold text-[#4e97f1] mb-4 sticky top-0 bg-white dark:bg-[#171717] pb-2">
-              LATEST NOTICES
-            </h3>
-            <div className="space-y-3">
+          <section className="flex min-h-[380px] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:col-span-3 xl:max-h-[420px]">
+            <h2 className="mb-3 text-lg font-semibold text-slate-900 dark:text-white">
+              Latest notices
+            </h2>
+            <div className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
               {allNotice && allNotice.length > 0 ? (
                 allNotice.slice(0, 5).map((n, i) => (
-                  <div
-                    key={i}
-                    className="p-4 rounded-xl bg-gray-50 dark:bg-[#2a2a2a] hover:shadow-md transition-shadow cursor-pointer"
-                  >
-                    <h4 className="text-sm font-semibold line-clamp-1">{n.title}</h4>
-                    <p className="text-xs mt-1 line-clamp-2 text-gray-600 dark:text-gray-400">
+                  <article key={i} className="py-4 first:pt-2 last:pb-1">
+                    <h3 className="line-clamp-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      {n.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-sm leading-5 text-slate-600 dark:text-slate-400">
                       {n.shortDescription}
                     </p>
-                    <span className="text-[10px] text-gray-400 mt-2 block">{n.createdAt}</span>
-                  </div>
+                    <span className="mt-2 block break-all text-xs text-slate-400 dark:text-slate-500">
+                      {n.createdAt}
+                    </span>
+                  </article>
                 ))
               ) : (
-                <p className="text-gray-500 dark:text-gray-400 text-center py-8">
+                <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                   No notices available
                 </p>
               )}
             </div>
-          </div>
+          </section>
         </div>
 
-        <div className="w-full">
-          <div className="bg-white dark:bg-[#171717] rounded-2xl border border-[#4e97f1] p-4">
-            <h3 className="text-lg font-bold text-[#4e97f1] mb-4">EVENT SCHEDULE</h3>
-            <div className="h-[500px] overflow-auto">
-              <EventSchedule />
-            </div>
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
+            Event schedule
+          </h2>
+          <div className="h-[500px] overflow-auto rounded-xl border border-slate-100 dark:border-slate-800">
+            <EventSchedule />
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );
