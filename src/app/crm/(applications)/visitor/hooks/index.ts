@@ -164,16 +164,29 @@ export const useConvertToApplicant = () => {
 }
 
 
-export const useAddInquiry = () => {
+export const useAddInquiry = (usePascalCaseCollections = false) => {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: async (payload: AddInquiryPayload) => {
       const normalizedPayload = normalizeAddInquiryPayload(payload)
+      const { countries, ...fields } = normalizedPayload
+      const requestPayload = usePascalCaseCollections
+        ? {
+            ...fields,
+            Countries: countries.map((country) => ({
+              countryId: country.countryId,
+              Universities: country.universities.map((university) => ({
+                universityId: university.universityId,
+                CourseIds: university.courseIds,
+              })),
+            })),
+          }
+        : normalizedPayload
 
       const response = await api.post<IPaginationCrmResponse<AddInquiryPayloadResponse>>(
         InquiryEndpoints.add,
-        normalizedPayload
+        requestPayload
       )
 
       return response.data
@@ -189,7 +202,9 @@ export const useAddInquiry = () => {
 
     onError: (error: any) => {
       Toast.error(
-        error?.response?.data?.Message || 'Failed to add Inquiry'
+        error?.response?.status === 401 && usePascalCaseCollections
+          ? 'The inquiry API requires authentication. Enable anonymous access to AddInquiry for public submissions.'
+          : error?.response?.data?.Message || 'Failed to add Inquiry'
       )
     },
   })
@@ -324,6 +339,7 @@ export const useGetAllCountry = () => {
     select: (response) => response?.Data.Items ?? [],
 
     staleTime: 1000 * 60 * 5,
+    retry: false,
   });
 };
 

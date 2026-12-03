@@ -9,6 +9,7 @@ import { Toast } from "@/components/Toast/toast";
 import { useAddCourse, useGetAllUniversity } from "../hooks";
 import useErrorHandler from "@/components/helpers/ErrorHandling";
 import { AppCombobox } from "@/components/Input/ComboBox";
+import { useGetAllProgramType } from "../../programtype/hooks";
 
 type Props = {
     form: UseFormReturn<AddCoursePayload>;
@@ -19,9 +20,14 @@ const AddCourseForm = ({ form, onClose, UniversityId }: Props) => {
     const addCourse = useAddCourse();
     const { handleError, clearError } = useErrorHandler();
     const { data: university } = useGetAllUniversity();
+    const { data: programTypeData } = useGetAllProgramType(
+        '?pageSize=1000&pageIndex=1&IsPagination=false'
+    );
+    const programTypes = programTypeData?.Items ?? [];
     const [sellectedUniversityId, setSelectedUniversityId] = useState<string | null>("");
 
     const [studyLevel, setStudyLevel] = useState<number | null>(null);
+    const programTypeId = form.watch('programTypeId');
 
 
     const handleClose = () => {
@@ -30,7 +36,8 @@ const AddCourseForm = ({ form, onClose, UniversityId }: Props) => {
             studyLevel: 0,
             tuationFee: 0,
             currency: "",
-            universityId: ""
+            universityId: "",
+            programTypeId: ""
         });
         setSelectedUniversityId(null)
         onClose()
@@ -47,6 +54,7 @@ const AddCourseForm = ({ form, onClose, UniversityId }: Props) => {
             tuationFee: values.tuationFee,
             currency: values.currency,
             universityId: UniversityId?.trim() ? UniversityId : values.universityId,
+            programTypeId: values.programTypeId,
 
         };
 
@@ -123,6 +131,28 @@ const AddCourseForm = ({ form, onClose, UniversityId }: Props) => {
                                 label="TuationFee"
                                 form={form}
                                 name="tuationFee"
+                                required
+                            />
+
+                            <AppCombobox
+                                label="Program Type"
+                                dropdownPositionClass="absolute z-20"
+                                name="programTypeId"
+                                form={form}
+                                value={programTypeId}
+                                options={programTypes}
+                                selected={
+                                    programTypes.find((programType) => programType.id === programTypeId) ?? null
+                                }
+                                onSelect={(programType) => {
+                                    form.setValue('programTypeId', programType?.id ?? '', {
+                                        shouldValidate: true,
+                                        shouldDirty: true,
+                                    });
+                                }}
+                                getLabel={(programType) => programType?.name ?? ''}
+                                getValue={(programType) => programType?.id ?? ''}
+                                dropDownWidth="w-full"
                                 required
                             />
 

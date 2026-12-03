@@ -3,12 +3,14 @@
 import { useState } from 'react'
 import AllRequirements from '../pages/All'
 import AllVisaRequirements from '../../visarequirements/pages/All'
+import AllVisaTypes from '../../visatype/pages/All'
 import AllVisaStatus from '@/app/crm/(services)/visastatus/pages/All'
 const AllRequirementsDetails = () => {
     const tabs = [
         { id: 'requirements', label: 'Doc Requirements' },
         { id: 'visastatus', label: 'VisaStatus' },
         { id: 'visarequirements', label: 'VisaRequirements' },
+        { id: 'visatype', label: 'Visa Type' },
     ]
 
     const [activeTab, setActiveTab] = useState<string>('requirements')
@@ -21,6 +23,8 @@ const AllRequirementsDetails = () => {
                 return <AllVisaStatus />
             case 'visarequirements':
                 return <AllVisaRequirements />
+            case 'visatype':
+                return <AllVisaTypes />
             default:
                 return <AllRequirements />
         }

@@ -88,50 +88,28 @@ const formatNumber = (value: string | number): string => {
 };
 
 export default function StatCard({ cards }: Props) {
+  const accents = [
+    { border: "border-t-blue-500", icon: "bg-blue-50 dark:bg-blue-400/10" },
+    { border: "border-t-emerald-500", icon: "bg-emerald-50 dark:bg-emerald-400/10" },
+    { border: "border-t-rose-500", icon: "bg-rose-50 dark:bg-rose-400/10" },
+    { border: "border-t-violet-500", icon: "bg-violet-50 dark:bg-violet-400/10" },
+    { border: "border-t-amber-500", icon: "bg-amber-50 dark:bg-amber-400/10" },
+  ];
+
   return (
-    <div className="relative">
-      {/* Background Effects */}
-      <div className="absolute inset-0 opacity-20">
-        <div className="absolute inset-0 bg-gradient-to-r from-cyan-400/10 to-purple-400/10"></div>
-
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: `
-              linear-gradient(cyan 1px, transparent 1px),
-              linear-gradient(90deg, cyan 1px, transparent 1px)
-            `,
-            backgroundSize: "50px 50px",
-            opacity: 0.1,
-          }}
-        ></div>
-      </div>
-
-      {/* Cards */}
-      <div className="relative z-10 flex flex-col sm:flex-row flex-wrap gap-6">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         {cards.map((card, index) => (
           <div
             key={index}
-            className={`
-              flex flex-row justify-between items-center
-              border bg-green-500/30 backdrop-blur-md
-              rounded-2xl p-6 flex-1 min-w-[180px]
-              shadow-lg hover:scale-105
-              transition-transform duration-300
-              ${card.cardStyle}
-            `}
+            className={`flex min-w-0 items-center justify-between gap-4 rounded-xl border border-t-2 border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 ${accents[index % accents.length].border}`}
           >
-            {/* Left Content */}
-            <div>
-              {/* Heading */}
-              <div className="text-sm text-gray-700 dark:text-gray-300">
+            <div className="min-w-0">
+              <div className="text-sm font-medium text-slate-500 dark:text-slate-400">
                 {card?.cardHead || "Total Student"}
               </div>
-
-              {/* Stats */}
-              <div className="text-lg md:text-xl font-bold text-gray-900 dark:text-white mt-1 break-words">
+              <div className="mt-2 break-words text-2xl font-semibold tracking-tight text-slate-950 dark:text-white">
                 {card?.cardStatUnit && (
-                  <span className="text-xs md:text-sm mr-1">
+                  <span className="mr-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
                     {card.cardStatUnit}
                   </span>
                 )}
@@ -139,14 +117,11 @@ export default function StatCard({ cards }: Props) {
                 {formatNumber(card?.cardStats || "2330")}
               </div>
             </div>
-
-            {/* Right Icon */}
-            <div>
+            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg ${accents[index % accents.length].icon}`}>
               {getCardIcon(card?.cardType, card?.cardIcon)}
             </div>
           </div>
         ))}
-      </div>
     </div>
   );
 }

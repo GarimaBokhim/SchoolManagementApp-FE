@@ -5,12 +5,14 @@ import AllUniversity from './All'
 import AllCourse from '../../course/pages/All'
 import AllIntake from '../../intake/pages/All'
 import AllCountry from '../../country/pages/All'
+import AllProgramTypes from '../../programtype/pages/All'
 const AllClassDetails = () => {
     const tabs = [
         { id: 'country', label: 'Country' },
         { id: 'university', label: 'University' },
         { id: 'course', label: 'Coursse' },
-        { id: 'intake', label: 'Intake' }
+        { id: 'intake', label: 'Intake' },
+        { id: 'programtype', label: 'Program Type' },
     ]
 
     const [activeTab, setActiveTab] = useState<string>('country')
@@ -28,6 +30,8 @@ const AllClassDetails = () => {
 
             case 'intake':
                 return <AllIntake />
+            case 'programtype':
+                return <AllProgramTypes />
             default:
                 return <AllUniversity />
         }

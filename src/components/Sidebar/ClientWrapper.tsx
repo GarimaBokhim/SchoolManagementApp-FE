@@ -76,12 +76,12 @@ export default function LayoutWrapper({
     <div className="flex h-screen">
       {/* Sidebar */}
       <aside
-        className={`${sidebarWidth} border-r border-border flex flex-col transition-all duration-300 ${sidebarClassName ?? ""}`}
+        className={`${sidebarWidth} shrink-0 border-r border-border flex flex-col transition-all duration-300 ${sidebarClassName ?? ""}`}
         style={sidebarStyle}
       >
         {/* Top Header */}
         <div
-          className={`flex items-center justify-between p-1.5 py-[1.2rem] border-b px-5 
+          className={`flex items-center justify-between p-1.5 py-[1.2rem] border-b px-2 sm:px-5
           bg-background text-text ${headerClassName ?? ""}`}
           style={headerStyle}
         >
@@ -116,11 +116,11 @@ export default function LayoutWrapper({
 
       {/* Main Content */}
       <div
-        className={`flex-1 flex flex-col ${mainClassName ?? ""}`}
+        className={`min-w-0 flex-1 flex flex-col ${mainClassName ?? ""}`}
         style={mainStyle}
       >
         {customTitleHeader ? customTitleHeader : <TitleHeader title={title} />}
-        <main className="flex-1 overflow-auto">{children}</main>
+        <main className="min-h-0 min-w-0 flex-1 overflow-auto">{children}</main>
       </div>
     </div>
   );

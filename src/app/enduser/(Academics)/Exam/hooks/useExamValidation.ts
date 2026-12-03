@@ -1,7 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect } from "react";
 import { UseFormReturn, useWatch } from "react-hook-form";
 import { IExam } from "../types/IExams";
-import { Toast } from "@/components/Toast/toast";
 
 type ExamSubject = NonNullable<IExam["examSubjects"]>[number];
 
@@ -13,17 +12,32 @@ export const useExamValidation = (
     name: "examSubjects",
   });
 
-  const previousToast = useRef<string>("");
+  const validatePassMarks = useCallback((
+    index: number,
+    field: "passMarksTh" | "passMarksPr",
+    pass: number,
+    full: number,
+    type: string
+  ) => {
+    const path = `examSubjects.${index}.${field}` as const;
+    const max = type === "Theory" ? 75 : 25;
 
-  useEffect(() => {
-    if (!subjects) return;
+    if (pass > max) {
+      form.setError(path, {
+        type: "manual",
+        message: `${type} Pass Marks cannot exceed ${max}`,
+      });
+    } else if (pass > full) {
+      form.setError(path, {
+        type: "manual",
+        message: `${type} Pass Marks cannot exceed ${type} Full Marks`,
+      });
+    } else {
+      form.clearErrors(path);
+    }
+  }, [form]);
 
-    subjects.forEach((subject, index) => {
-      validateSubject(subject, index);
-    });
-  }, [subjects]);
-
-  const validateSubject = (
+  const validateSubject = useCallback((
     subject: ExamSubject,
     index: number
   ) => {
@@ -32,31 +46,35 @@ export const useExamValidation = (
         field: "fullMarksTh",
         value: Number(subject.fullMarksTh),
         label: "Theory Full Marks",
+        max: 75,
       },
       {
         field: "passMarksTh",
         value: Number(subject.passMarksTh),
         label: "Theory Pass Marks",
+        max: 75,
       },
       {
         field: "fullMarksPr",
         value: Number(subject.fullMarksPr),
         label: "Practical Full Marks",
+        max: 25,
       },
       {
         field: "passMarksPr",
         value: Number(subject.passMarksPr),
         label: "Practical Pass Marks",
+        max: 25,
       },
     ] as const;
 
-    validations.forEach(({ field, value, label }) => {
+    validations.forEach(({ field, value, label, max }) => {
       const path = `examSubjects.${index}.${field}` as const;
 
-      if (value > 100) {
+      if (value > max) {
         form.setError(path, {
           type: "manual",
-          message: `${label} cannot exceed 100`,
+          message: `${label} cannot exceed ${max}`,
         });
       } else {
         form.clearErrors(path);
@@ -78,33 +96,13 @@ export const useExamValidation = (
       Number(subject.fullMarksPr),
       "Practical"
     );
-  };
+  }, [form, validatePassMarks]);
 
-  const validatePassMarks = (
-    index: number,
-    field: "passMarksTh" | "passMarksPr",
-    pass: number,
-    full: number,
-    type: string
-  ) => {
-    const path = `examSubjects.${index}.${field}` as const;
+  useEffect(() => {
+    if (!subjects) return;
 
-    if (pass > full) {
-      form.setError(path, {
-        type: "manual",
-        message: `${type} Pass Marks cannot exceed ${type} Full Marks`,
-      });
-
-      if (previousToast.current !== path) {
-        Toast.error(`${type} Pass Marks cannot exceed Full Marks`);
-        previousToast.current = path;
-      }
-    } else {
-      form.clearErrors(path);
-
-      if (previousToast.current === path) {
-        previousToast.current = "";
-      }
-    }
-  };
+    subjects.forEach((subject, index) => {
+      validateSubject(subject, index);
+    });
+  }, [subjects, validateSubject]);
 };

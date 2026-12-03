@@ -1,5 +1,5 @@
 "use client";
-import { SubmitHandler, UseFormReturn, useFieldArray } from "react-hook-form";
+import { FieldPath, SubmitHandler, UseFormReturn, useFieldArray } from "react-hook-form";
 import { InputElement } from "@/components/Input/InputElement";
 import { ButtonElement } from "@/components/Buttons/ButtonElement";
 import { Toast } from "@/components/Toast/toast";
@@ -72,7 +72,12 @@ const AddExamForm = ({ form, onClose }: Props) => {
     const errors = validateExamSubjects(data.examSubjects);
 
     if (errors.length) {
-      Toast.error(errors[0].message);
+      errors.forEach(({ field, message }) => {
+        form.setError(field as FieldPath<IExam>, {
+          type: "manual",
+          message,
+        });
+      });
       return;
     }
 
@@ -104,6 +109,10 @@ const AddExamForm = ({ form, onClose }: Props) => {
       Toast.error(errorMsg);
     }
   };
+
+  const visibleErrors = Object.entries(form.formState.errors).filter(
+    ([field]) => field !== "examSubjects"
+  );
 
   return (
     <div className="w-full relative dark:text-white">
@@ -215,6 +224,7 @@ const AddExamForm = ({ form, onClose }: Props) => {
                     type="number"
                     step="0.01"
                     min={0}
+                    max={75}
                     placeholder="0.00"
                     required
                   />
@@ -226,6 +236,7 @@ const AddExamForm = ({ form, onClose }: Props) => {
                     type="number"
                     step="0.01"
                     min={0}
+                    max={75}
                     placeholder="0.00"
                     required
                   />
@@ -237,6 +248,7 @@ const AddExamForm = ({ form, onClose }: Props) => {
                     type="number"
                     step="0.01"
                     min={0}
+                    max={25}
                     placeholder="0.00"
                   />
 
@@ -247,6 +259,7 @@ const AddExamForm = ({ form, onClose }: Props) => {
                     type="number"
                     step="0.01"
                     min={0}
+                    max={25}
                     placeholder="0.00"
                   />
                 </div>
@@ -266,15 +279,13 @@ const AddExamForm = ({ form, onClose }: Props) => {
                 })()
               }
             />
-            {Object.keys(form.formState.errors).length > 0 && (
+            {visibleErrors.length > 0 && (
               <p className="text-xs text-red-500">
-                {Object.entries(form.formState.errors).map(
-                  ([key, val]: any) => (
-                    <span key={key} className="block">
-                      {key}: {val?.message || "Required"}
-                    </span>
-                  )
-                )}
+                {visibleErrors.map(([key, val]: any) => (
+                  <span key={key} className="block">
+                    {key}: {val?.message || "Required"}
+                  </span>
+                ))}
               </p>
             )}
           </div>

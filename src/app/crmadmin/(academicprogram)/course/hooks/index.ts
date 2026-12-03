@@ -26,7 +26,8 @@ const normalizeUpdateCoursePayload = (data: UpdateCoursePayload): UpdateCoursePa
   studyLevel: Number(data.studyLevel ?? 0),
   tuationFee: Number(data.tuationFee ?? 0),
   currency: String(data.currency ?? '').trim(),
-  universityId: String(data.universityId ?? '').trim()
+  universityId: String(data.universityId ?? '').trim(),
+  programTypeId: String(data.programTypeId ?? '').trim(),
 });
 
 const normalizeCoursePayload = (data: AddCoursePayload): AddCoursePayload => ({
@@ -35,6 +36,7 @@ const normalizeCoursePayload = (data: AddCoursePayload): AddCoursePayload => ({
   tuationFee: Number(data.tuationFee ?? 0),
   currency: (data.currency ?? "").trim(),
   universityId: data.universityId ?? null,
+  programTypeId: String(data.programTypeId ?? '').trim(),
 });
 
 export const useGetAllCourse = (queryParams?: string) => {

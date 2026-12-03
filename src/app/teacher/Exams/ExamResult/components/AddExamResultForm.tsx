@@ -131,13 +131,7 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
                 getLabel={(s) => s?.firstName ?? ''}
                 getValue={(s) => s?.id ?? ''}
               />
-              <InputElement
-                label="Remark"
-                form={form}
-                name="remarks"
-                type="string"
-                placeholder="Enter remark"
-              />
+
             </div>
             <div className="mt-10">
               <h2 className="text-lg font-semibold mb-3">Subject Marks</h2>
