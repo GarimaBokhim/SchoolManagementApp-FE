@@ -1,6 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
-import { SubmitHandler, UseFormReturn, useFieldArray } from 'react-hook-form'
+import {
+  FieldPath,
+  SubmitHandler,
+  UseFormReturn,
+  useFieldArray,
+  useWatch,
+} from 'react-hook-form'
 import { InputElement } from '@/components/Input/InputElement'
 import { ButtonElement } from '@/components/Buttons/ButtonElement'
 import { Toast } from '@/components/Toast/toast'
@@ -21,11 +27,51 @@ type Props = {
   onClose: () => void
 }
 
+type MarksValidationError = {
+  field: FieldPath<IExamResult>
+  message: string
+}
+
+const validateMarks = (
+  marks: IExamResult['marksObtained'] | undefined
+): MarksValidationError[] => {
+  const errors: MarksValidationError[] = []
+
+  marks?.forEach((item, index) => {
+    const fields = [
+      {
+        name: 'thMarksObtaineds',
+        label: 'Theoretical Marks',
+        value: Number(item.thMarksObtaineds),
+        max: 75,
+      },
+      {
+        name: 'prMarksObtaineds',
+        label: 'Practical Marks',
+        value: Number(item.prMarksObtaineds),
+        max: 25,
+      },
+    ] as const
+
+    fields.forEach(({ name, label, value, max }) => {
+      if (value > max) {
+        errors.push({
+          field: `marksObtained.${index}.${name}` as FieldPath<IExamResult>,
+          message: `${label} cannot exceed ${max}.`,
+        })
+      }
+    })
+  })
+
+  return errors
+}
+
 const AddExamResultForm = ({ form, onClose }: Props) => {
   const addExamResult = useAddExamResult()
   const { handleError, clearError } = useErrorHandler()
   const { data: allClass } = useGetAllClass()
   const { control } = form
+  const marks = useWatch({ control, name: 'marksObtained' })
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -41,6 +87,30 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
   const { data: allExam } = useGetAllExams()
   const { data: allStudents } = useGetStudentByClass(selectedClassId || '')
   const { data: allSubject } = useGetSubjectByClassId(selectedClassId, selectedExamId ?? undefined)
+
+  useEffect(() => {
+    if (!marks) return
+
+    const errors = new Map(
+      validateMarks(marks).map(({ field, message }) => [field, message])
+    )
+
+    marks.forEach((_, index) => {
+      const fields = ['thMarksObtaineds', 'prMarksObtaineds'] as const
+      fields.forEach((field) => {
+        const path = `marksObtained.${index}.${field}` as FieldPath<IExamResult>
+        const message = errors.get(path)
+
+        if (message) {
+          form.setError(path, { type: 'manual', message })
+        } else if (
+          form.getFieldState(path, form.formState).error?.type === 'manual'
+        ) {
+          form.clearErrors(path)
+        }
+      })
+    })
+  }, [form, marks])
 
   // Auto-populate subject rows when subjects load after exam selection
   useEffect(() => {
@@ -86,6 +156,14 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
   }
 
   const onSubmit: SubmitHandler<IExamResult> = async (data) => {
+    const markErrors = validateMarks(data.marksObtained)
+    if (markErrors.length) {
+      markErrors.forEach(({ field, message }) => {
+        form.setError(field, { type: 'manual', message })
+      })
+      return
+    }
+
     clearError()
     try {
       const transformedData = {
@@ -127,7 +205,7 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
             </button>
           </div>
 
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <AppCombobox
                 dropDownWidth="w-[25rem]"
@@ -230,6 +308,7 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
                       type="number"
                       step="0.01"
                       min={0}
+                      max={75}
                       placeholder="0.00"
                       required
                     />
@@ -244,6 +323,7 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
                       type="number"
                       step="0.01"
                       min={0}
+                      max={25}
                       placeholder="0.00"
                     />
 

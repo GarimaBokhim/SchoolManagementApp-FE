@@ -11,41 +11,48 @@ export function validateExamSubjects(
   const errors: ValidationError[] = [];
 
   subjects?.forEach((subject, index) => {
-    const fields = [
+    const theoryFields = [
       {
         value: Number(subject.fullMarksTh),
         field: `examSubjects.${index}.fullMarksTh`,
         label: "Theory Full Marks",
+        max: 75,
       },
       {
         value: Number(subject.passMarksTh),
         field: `examSubjects.${index}.passMarksTh`,
         label: "Theory Pass Marks",
+        max: 75,
       },
+    ];
+
+    const practicalFields = [
       {
         value: Number(subject.fullMarksPr),
         field: `examSubjects.${index}.fullMarksPr`,
         label: "Practical Full Marks",
+        max: 25,
       },
       {
         value: Number(subject.passMarksPr),
         field: `examSubjects.${index}.passMarksPr`,
         label: "Practical Pass Marks",
+        max: 25,
       },
     ];
 
-    fields.forEach(({ value, field, label }) => {
-      if (value > 100) {
+    [...theoryFields, ...practicalFields].forEach(({ value, field, label, max }) => {
+      if (value > max) {
         errors.push({
           field,
-          message: `${label} cannot exceed 100.`,
+          message: `${label} cannot exceed ${max}.`,
         });
       }
     });
 
     if (
-      Number(subject.passMarksTh) >
-      Number(subject.fullMarksTh)
+      Number(subject.passMarksTh) <= 75 &&
+      Number(subject.passMarksTh) > Number(subject.fullMarksTh)
     ) {
       errors.push({
         field: `examSubjects.${index}.passMarksTh`,
@@ -54,8 +61,8 @@ export function validateExamSubjects(
     }
 
     if (
-      Number(subject.passMarksPr) >
-      Number(subject.fullMarksPr)
+      Number(subject.passMarksPr) <= 25 &&
+      Number(subject.passMarksPr) > Number(subject.fullMarksPr)
     ) {
       errors.push({
         field: `examSubjects.${index}.passMarksPr`,

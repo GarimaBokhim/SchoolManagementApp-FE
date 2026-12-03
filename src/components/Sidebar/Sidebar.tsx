@@ -93,8 +93,6 @@ const Sidebar: React.FC<Props> = ({
   const parts = pathname.split('/').filter(Boolean)
   const pathAfterFirst = `/${parts.slice(1).join('/')}`
   const navigate = useRouter()
-  const [activeRole, setActiveRole] = useState<string | undefined>('')
-  const [activeSubModule, setActiveSubModule] = useState<string | undefined>('')
   const [storedUser, setStoredUser] = useState<any>(null)
   const [submenuTop, setSubmenuTop] = useState<number>(0)
   const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({})
@@ -124,10 +122,12 @@ const Sidebar: React.FC<Props> = ({
     return `/${prefix}${cleanPath}`
   }
 
-  const { data: menuStatus, refetch } = useGetMenuStatus(
-    activeSubModule,
-    activeRole
-  )
+  const currentSubModule = (sideBarItems?.module ?? [])
+    .flatMap((module) => module.subModulesResponse ?? [])
+    .find((subModule) => subModule.targetUrl === pathAfterFirst)
+  const activeSubModule = currentSubModule?.subModulesId
+  const activeRole = currentSubModule?.role
+  const { data: menuStatus } = useGetMenuStatus(activeSubModule, activeRole)
 
   useEffect(() => {
     if (lowerRole === 'superadmin' || lowerRole === 'developeruser') {
@@ -178,15 +178,11 @@ const Sidebar: React.FC<Props> = ({
   }, [setMenuStatus])
 
   useEffect(() => {
-    if (activeRole !== 'role' && menuStatus) {
+    if (activeSubModule && activeRole && menuStatus) {
       setMenuStatus(menuStatus)
       localStorage.setItem('menuStatus', JSON.stringify(menuStatus))
     }
-  }, [activeRole, menuStatus, setMenuStatus])
-
-  useEffect(() => {
-    if (activeSubModule && activeRole) refetch()
-  }, [refetch, activeRole, activeSubModule])
+  }, [activeSubModule, activeRole, menuStatus, setMenuStatus])
 
   useEffect(() => {
     if (!activeSection || isOpen) return
@@ -268,15 +264,6 @@ const Sidebar: React.FC<Props> = ({
 
   const toggleSection = (section: string) => {
     setActiveSection((prev) => (prev === section ? null : section))
-    if (activeSection !== section) setActiveSubModule('')
-  }
-
-  const handleSelectSubModule = (
-    id: string | undefined,
-    role: string | undefined
-  ) => {
-    setActiveSubModule(id)
-    setActiveRole(role)
   }
 
   const setItemRef = useCallback(
@@ -441,12 +428,6 @@ const Sidebar: React.FC<Props> = ({
                               lowerRole === 'developeruser'
                               ? subItem.targetUrl
                               : withRolePrefix(subItem.targetUrl)
-                          }
-                          onClick={() =>
-                            handleSelectSubModule(
-                              subItem.subModulesId!,
-                              subItem.role
-                            )
                           }
                           className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm ml-4 transition-colors
                             ${activeSub

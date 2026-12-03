@@ -70,6 +70,7 @@ export const InputElement = forwardRef<HTMLInputElement, IInput>(
     tomorrow.setDate(today.getDate() + 1);
 
     const isPrimaryBs = useDate();
+    const fieldError = form.getFieldState(name, form.formState).error;
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       if (inputType === "number") {
@@ -133,7 +134,7 @@ export const InputElement = forwardRef<HTMLInputElement, IInput>(
                   readOnly={readOnly}
                   min={inputType === "number" ? min : 0}
                   max={max}
-                  className={`w-full p-2 py-1.2 border ${form.formState.errors[name]
+                  className={`w-full p-2 py-1.2 border ${fieldError
                     ? "border-red-500"
                     : "border-gray-400"
                     } ${readOnly
@@ -187,7 +188,7 @@ export const InputElement = forwardRef<HTMLInputElement, IInput>(
                 onChange={onChange}
                 onSelect={onChange}
                 {...form.register(name, { required })}
-                className={`px-3 mt-1 py-2 rounded border ${form.formState.errors[name]
+                className={`px-3 mt-1 py-2 rounded border ${fieldError
                   ? "border-red-500"
                   : "border-gray-300"
                   } ${className} focus:ring-1 focus:ring-gray-500 focus:outline-none text-sm bg-white dark:bg-[#353535] dark:text-white border-[#035BBA] focus:border-[#4788CD] ${customStyle}`}
@@ -195,9 +196,9 @@ export const InputElement = forwardRef<HTMLInputElement, IInput>(
               />
             )}
 
-            {form.formState.errors[name]?.message && (
-              <span className="text-red-500 text-sm mt-1">
-                {form.formState.errors[name]?.message}
+            {fieldError?.message && (
+              <span className="block w-full text-left text-red-500 text-sm mt-1">
+                {fieldError.message}
               </span>
             )}
           </div>

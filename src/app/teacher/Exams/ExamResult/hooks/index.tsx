@@ -18,7 +18,6 @@ type ExamResultRequest = {
   id?: string;
   examId: string;
   studentId: string;
-  remarks?: string;
   marksObtained: {
     subjectId: string;
     marksObtained: number;
@@ -29,7 +28,6 @@ export const useAddExamResult = () => {
   const queryClient = useQueryClient();
   return useMutation<IExamResult, Error, ExamResultRequest>({
     mutationFn: async (data: ExamResultRequest): Promise<IExamResult> => {
-      console.log("Add ExamResult", data);
       const response = await api.post(
         ExamResultEndPoints.createExamResults,
         data

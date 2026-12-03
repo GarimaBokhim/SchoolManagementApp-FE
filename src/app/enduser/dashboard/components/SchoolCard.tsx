@@ -88,8 +88,8 @@ export default function SchoolInfoCard({
   if (isLoading) {
     return (
       <div className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-5 shadow-md dark:from-slate-800 dark:to-slate-800 sm:p-6">
-        <div className="grid animate-pulse grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[4rem_minmax(0,1fr)] sm:gap-x-5">
-          <div className="h-14 w-14 shrink-0 rounded-xl bg-white/20 sm:h-16 sm:w-16" />
+        <div className="grid animate-pulse grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-x-5">
+          <div className="h-20 w-20 shrink-0 rounded-full bg-white/20 sm:h-24 sm:w-24 md:row-span-2" />
           <div className="h-7 w-48 max-w-full rounded-lg bg-white/20" />
           <div className="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2 md:col-span-1 md:col-start-2">
             <div className="h-4 w-20 rounded bg-white/15" />
@@ -103,13 +103,13 @@ export default function SchoolInfoCard({
 
   return (
     <section className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-5 text-white shadow-md dark:from-slate-800 dark:to-slate-800 sm:p-6">
-      <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[4rem_minmax(0,1fr)] sm:gap-x-5">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white/15 p-1 sm:h-16 sm:w-16">
+      <div className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-x-5">
+        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/30 bg-white/15 p-1 sm:h-24 sm:w-24 md:row-span-2">
           {logoUrl && !logoFailed ? (
             <img
               src={logoUrl}
               alt="School Logo"
-              className="h-full w-full rounded-lg object-cover"
+              className="h-full w-full rounded-full object-cover"
               onError={() => setLogoFailed(true)}
             />
           ) : (
