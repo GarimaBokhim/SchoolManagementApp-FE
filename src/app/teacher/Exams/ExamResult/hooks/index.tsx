@@ -18,6 +18,7 @@ type ExamResultRequest = {
   id?: string;
   examId: string;
   studentId: string;
+  remarks?: string;
   marksObtained: {
     subjectId: string;
     marksObtained: number;
