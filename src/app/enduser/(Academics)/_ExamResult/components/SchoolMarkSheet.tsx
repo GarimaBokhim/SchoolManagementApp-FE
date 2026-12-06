@@ -12,7 +12,6 @@ import { IExam } from '../../Exam/types/IExams'
 import { useGetAttendenceCount } from '@/app/enduser/(StudentManagement)/_StudentAttendance/hooks'
 import { useGetAllDistricts, useGetAllProvinces } from '../hooks/locationoHooks'
 import { ISubjectMark } from '../types/IExamResults'
-import { buildBackendAssetUrl } from '@/utils/backendUrl'
 
 interface Props {
   studentId: string
@@ -38,6 +37,9 @@ const SchoolMarkSheet: React.FC<Props> = ({ studentId, examId, onClose }) => {
   const { data: allattendencecount } = useGetAttendenceCount(studentId)
   const { data: allDistricts } = useGetAllDistricts()
   const { data: allProvinces } = useGetAllProvinces()
+  const [failedStudentImageUrl, setFailedStudentImageUrl] = useState<
+    string | null
+  >(null)
 
   const storedUser = localStorage.getItem('userDetails')
   let schoolId = ''
@@ -52,6 +54,32 @@ const SchoolMarkSheet: React.FC<Props> = ({ studentId, examId, onClose }) => {
 
   const { data: SchoolData } = useGetSchoolById(schoolId)
   const modalRef = useRef<HTMLDivElement>(null)
+  const studentImageUrl = (() => {
+    const rawPath =
+      StudentData?.imageUrl?.trim() ||
+      (typeof StudentData?.studentImg === 'string'
+        ? StudentData.studentImg
+        : '')
+    const value = rawPath.trim()
+
+    if (!value || value === '-' || value.toLowerCase() === 'string') return null
+    if (/^https?:\/\//i.test(value)) return value
+
+    const configuredUrl = process.env.NEXT_PUBLIC_API_URL?.trim()
+    if (!configuredUrl) return `/${value.replace(/^\/+/, '')}`
+
+    try {
+      const baseUrl = new URL(configuredUrl)
+      baseUrl.pathname = ''
+      baseUrl.search = ''
+      baseUrl.hash = ''
+      return `${baseUrl.toString().replace(/\/$/, '')}/${value.replace(/^\/+/, '')}`
+    } catch {
+      const baseUrl = configuredUrl.replace(/\/+$/, '')
+      return `${baseUrl}/${value.replace(/^\/+/, '')}`
+    }
+  })()
+
   const ExamName = allExam?.Items.find(
     (exam: IExam) => exam.id === examId
   )?.name
@@ -175,7 +203,7 @@ const SchoolMarkSheet: React.FC<Props> = ({ studentId, examId, onClose }) => {
     return (total / data.MarksWithGrades.length).toFixed(2)
   }
 
-  const gpa = calculateGPA()
+  const gpa = data?.GPA || calculateGPA()
   const today = new Date().toISOString().split('T')[0]
   const blue = '#080ccb'
   const headerBg = '#e6e7ff'
@@ -230,15 +258,23 @@ const SchoolMarkSheet: React.FC<Props> = ({ studentId, examId, onClose }) => {
                   </div>
                 </div>
 
-                {StudentData?.studentImg && (
-                  <div className="absolute right-0 top-0 w-28 h-[130px] border border-gray-400 flex items-center justify-center overflow-hidden bg-gray-50">
+                <div className="absolute right-0 top-0 w-28 h-[130px] border border-gray-400 flex items-center justify-center overflow-hidden bg-gray-50">
+                  {studentImageUrl &&
+                  failedStudentImageUrl !== studentImageUrl ? (
                     <img
-                      src={buildBackendAssetUrl(StudentData.studentImg) ?? undefined}
+                      src={studentImageUrl}
                       alt="Student Image"
                       className="w-full h-full object-cover"
+                      onError={() => setFailedStudentImageUrl(studentImageUrl)}
                     />
-                  </div>
-                )}
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-center p-2">
+                      <span className="text-xs text-gray-500">
+                        No Student Photo
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
             </header>
 

@@ -308,6 +308,8 @@ const AllStudentForm = () => {
   const onClearClick = () => {
     refetch()
     setParams('')
+    setSelectedStudentName(null)
+    setSelectedClass(null)
     formRef.current?.handleClear()
     form.reset()
   }
@@ -508,7 +510,7 @@ const AllStudentForm = () => {
                       ) || null
                     }
                     onSelect={(group) => {
-                      setSelectedStudentName(group ? group.name : null)
+                      setSelectedClass(group?.name ?? null)
                     }}
                     getLabel={(g) => g?.name ?? ''}
                     getValue={(g) => g?.id ?? ''}

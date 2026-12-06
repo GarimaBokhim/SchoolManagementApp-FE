@@ -2,6 +2,7 @@ export interface IExamResult {
   id?: string;
   examId: string;
   studentId: string;
+  remarks?: string;
   marksObtained: {
     subjectId: string;
     marksObtained: number;
