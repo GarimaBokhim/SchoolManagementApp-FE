@@ -1,6 +1,5 @@
 'use client'
 
-import { X } from 'lucide-react'
 import { useGenerateMarkSheet } from '../hooks'
 import { useGetSubjectById } from '../../Subject/hooks'
 import { useGetStudentById } from '@/app/enduser/(StudentManagement)/Student/hooks'
@@ -17,6 +16,7 @@ interface Props {
   studentId: string
   examId: string
   onClose: () => void
+  printOnly?: boolean
 }
 
 const SubjectNameCell = ({ subjectId }: { subjectId: string }) => {
@@ -29,7 +29,12 @@ const SubjectNameCell = ({ subjectId }: { subjectId: string }) => {
   return <span>{subject.name}</span>
 }
 
-const SchoolMarkSheet: React.FC<Props> = ({ studentId, examId, onClose }) => {
+const SchoolMarkSheet: React.FC<Props> = ({
+  studentId,
+  examId,
+  onClose,
+  printOnly = false,
+}) => {
   const { data } = useGenerateMarkSheet(studentId, examId)
   const { data: StudentData } = useGetStudentById(studentId)
   const { data: allExam } = useGetAllExams()
@@ -92,18 +97,19 @@ const SchoolMarkSheet: React.FC<Props> = ({ studentId, examId, onClose }) => {
     allProvinces?.Items?.find((p) => p.Id === StudentData?.provinceId)
       ?.provinceNameInEnglish ?? '-'
 
-  const handleClickOutside = (e: MouseEvent) => {
-    if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
-      onClose()
-    }
-  }
-
   useEffect(() => {
+    if (printOnly) return
+    const handleClickOutside = (e: MouseEvent) => {
+      if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
+        onClose()
+      }
+    }
+
     document.addEventListener('mousedown', handleClickOutside)
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
     }
-  }, [])
+  }, [onClose, printOnly])
 
   const handlePrint = () => {
     const content = document.getElementById('marksheet')?.outerHTML
@@ -214,10 +220,20 @@ const SchoolMarkSheet: React.FC<Props> = ({ studentId, examId, onClose }) => {
     : '-'
 
   return (
-    <div className="fixed inset-0 z-50 ml-13 md:ml-64 sm:ml-16 xs:ml-0 bg-black/40 backdrop-blur-sm items-center justify-center p-2 flex flex-col">
+    <div
+      className={
+        printOnly
+          ? 'marksheet-page w-full'
+          : 'fixed inset-0 z-50 ml-13 md:ml-64 sm:ml-16 xs:ml-0 bg-black/40 backdrop-blur-sm items-center justify-center p-2 flex flex-col'
+      }
+    >
       <div
         ref={modalRef}
-        className="bg-white w-full sm:w-[90%] max-w-[1000px] rounded-md p-4 shadow-xl overflow-y-auto max-h-[95vh]"
+        className={
+          printOnly
+            ? 'w-full bg-white'
+            : 'bg-white w-full sm:w-[90%] max-w-[1000px] rounded-md p-4 shadow-xl overflow-y-auto max-h-[95vh]'
+        }
       >
         <div
           id="marksheet"
@@ -572,14 +588,16 @@ const SchoolMarkSheet: React.FC<Props> = ({ studentId, examId, onClose }) => {
           </div>
         </div>
 
-        <div className="flex justify-end mt-4">
-          <button
-            onClick={handlePrint}
-            className="px-4 py-2 bg-blue-700 text-white rounded hover:bg-blue-800 transition"
-          >
-            Print Marksheet
-          </button>
-        </div>
+        {!printOnly && (
+          <div className="flex justify-end mt-4">
+            <button
+              onClick={handlePrint}
+              className="px-4 py-2 bg-blue-700 text-white rounded hover:bg-blue-800 transition"
+            >
+              Print Marksheet
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

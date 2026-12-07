@@ -1,5 +1,5 @@
 export interface IAttendanceStatus {
-  Status: "P" | "A" | "L" | "-";
+  Status: "P" | "A" | "L" | "T" | "E" | "U" | "H" | "-";
 }
 
 export interface IStudentAttendance {

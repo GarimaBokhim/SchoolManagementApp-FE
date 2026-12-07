@@ -36,7 +36,7 @@ export interface IFilterAttendance {
   yearName: string
   nameOfMonths: string
 }
-type AttendanceStatus = 'P' | 'A' | 'L' | 'H'
+type AttendanceStatus = 'P' | 'A' | 'L' | 'T' | 'U' | 'E' | 'H'
 export interface IAttendanceReport {
   ClassId: string
   AcademicTeamId: string

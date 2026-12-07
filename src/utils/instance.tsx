@@ -36,12 +36,15 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
+    const axiosError = axios.isAxiosError(error) ? error : undefined;
     console.error("[API Response Error]", {
-      status: error.response?.status,
-      url: error.config?.url,
-      message: error.message,
-      code: error.code,
-      data: error.response?.data,
+      status: axiosError?.response?.status,
+      url: axiosError?.config?.url,
+      message:
+        axiosError?.message ||
+        (error instanceof Error ? error.message : "Unknown API response error"),
+      code: axiosError?.code,
+      data: axiosError?.response?.data,
     });
 
     return Promise.reject(error);

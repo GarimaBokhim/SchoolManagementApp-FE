@@ -217,18 +217,25 @@ export const useFilterStudentByDate = (params?: string) => {
 export const useGetStudentByClass = (ClassId: string) => {
   return useQuery({
     queryKey: [queryKey, ClassId],
-    queryFn: async (): Promise<IPaginationResponse<IStudent>> => {
-      if (!ClassId) {
-        throw new Error('Id is required to get a Student')
-      }
-      const response = await api.get<IPaginationResponse<IStudent>>(
-        `${StudentEndPoints.getStudentsByClass}/${ClassId}?classId=${ClassId}`
-      )
-      return normalizeStudentPaginationResponse(response.data)
-    },
+    queryFn: () => fetchStudentsByClass(ClassId),
     enabled: !!ClassId,
     retry: false,
   })
+}
+
+export const fetchStudentsByClass = async (
+  ClassId: string,
+  includeAll = false
+): Promise<IPaginationResponse<IStudent>> => {
+  if (!ClassId.trim()) {
+    throw new Error('Class ID is required to get students')
+  }
+  const params = new URLSearchParams({ classId: ClassId })
+  if (includeAll) params.set('IsPagination', 'false')
+  const response = await api.get<IPaginationResponse<IStudent>>(
+    `${StudentEndPoints.getStudentsByClass}/${encodeURIComponent(ClassId)}?${params.toString()}`
+  )
+  return normalizeStudentPaginationResponse(response.data)
 }
 
 export const useUploadStudents = () => {

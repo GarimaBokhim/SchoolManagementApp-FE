@@ -93,17 +93,23 @@ export const useFilterStudentAttendanceByDate = (params?: string) => {
 export const useGetAttendanceReport = (params?: string) => {
   return useQuery({
     queryKey: [attendanceReport, params, queryKey],
-    queryFn: async () => {
-      const url = params
-        ? `${StudentAttendanceEndPoints.getAttendanceReport}${params}`
-        : StudentAttendanceEndPoints.getAttendanceReport
-      const response = await api.get<IAttendanceReport>(url)
-      return response.data
-    },
+    queryFn: async () => fetchMonthlyAttendanceReport(params ?? ''),
     enabled: Boolean(params),
     staleTime: 0,
     retry: false,
   })
+}
+
+export const fetchMonthlyAttendanceReport = async (
+  params: string
+): Promise<IAttendanceReport> => {
+  if (!params) {
+    throw new Error('Attendance report parameters are required')
+  }
+  const response = await api.get<IAttendanceReport>(
+    `${StudentAttendanceEndPoints.getAttendanceReport}${params}`
+  )
+  return response.data
 }
 
 export const useGetAttendenceCount = (studentId: string) => {

@@ -19,6 +19,7 @@ interface Props {
   studentId: string
   examId: string
   onClose: () => void
+  printOnly?: boolean
 }
 
 const SubjectNameCell = ({ subjectId }: { subjectId: string }) => {
@@ -39,6 +40,7 @@ const SchoolMarkSheetSecond: React.FC<Props> = ({
   studentId,
   examId,
   onClose,
+  printOnly = false,
 }) => {
   const { data } = useGenerateMarkSheet(studentId, examId)
   const { data: StudentData } = useGetStudentById(studentId)
@@ -138,6 +140,7 @@ const SchoolMarkSheetSecond: React.FC<Props> = ({
 
   // Close modal when clicking outside
   useEffect(() => {
+    if (printOnly) return
     const handleClickOutside = (e: MouseEvent) => {
       if (
         modalRef.current &&
@@ -152,7 +155,7 @@ const SchoolMarkSheetSecond: React.FC<Props> = ({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
     }
-  }, [onClose])
+  }, [onClose, printOnly])
 
   // Print marksheet
   const handlePrint = () => {
@@ -227,20 +230,32 @@ const SchoolMarkSheetSecond: React.FC<Props> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 ml-13 md:ml-64 sm:ml-16 xs:ml-0 bg-black/40 backdrop-blur-sm items-center justify-center p-2 flex flex-col">
+    <div
+      className={
+        printOnly
+          ? 'marksheet-page w-full'
+          : 'fixed inset-0 z-50 ml-13 md:ml-64 sm:ml-16 xs:ml-0 bg-black/40 backdrop-blur-sm items-center justify-center p-2 flex flex-col'
+      }
+    >
 
       <div
         ref={modalRef}
-        className="bg-white w-full sm:w-[90%] max-w-[1000px] rounded-md p-4 shadow-xl overflow-y-auto max-h-[95vh]"
+        className={
+          printOnly
+            ? 'w-full bg-white'
+            : 'bg-white w-full sm:w-[90%] max-w-[1000px] rounded-md p-4 shadow-xl overflow-y-auto max-h-[95vh]'
+        }
       >
 
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold">Print Marksheet</h2>
+        {!printOnly && (
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-semibold">Print Marksheet</h2>
 
-          <button onClick={onClose} className="text-red-500 text-xl">
-            <X />
-          </button>
-        </div>
+            <button onClick={onClose} className="text-red-500 text-xl">
+              <X />
+            </button>
+          </div>
+        )}
 
         <div
           id="marksheet"
@@ -504,14 +519,16 @@ const SchoolMarkSheetSecond: React.FC<Props> = ({
         </div>
 
         {/* Print Button */}
-        <div className="flex justify-end mt-4">
-          <button
-            onClick={handlePrint}
-            className="px-4 py-2 bg-blue-700 text-white rounded"
-          >
-            Print Marksheet
-          </button>
-        </div>
+        {!printOnly && (
+          <div className="flex justify-end mt-4">
+            <button
+              onClick={handlePrint}
+              className="px-4 py-2 bg-blue-700 text-white rounded"
+            >
+              Print Marksheet
+            </button>
+          </div>
+        )}
 
       </div>
     </div>

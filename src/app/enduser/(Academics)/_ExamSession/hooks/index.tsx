@@ -5,8 +5,10 @@ import {
   IAllExamSession,
   IExamSession,
   IHall,
+  IHallResponses,
   ISeatPlanning,
   ISeatPlanningRequest,
+  IStudentSeatResponses,
 } from "../types/IExamSession";
 const ExamSessionEndPoints = {
   getAllExamSessions: "/api/Academics/all-ExamSessions",
@@ -17,8 +19,19 @@ const ExamSessionEndPoints = {
 };
 
 const queryKey = "ExamSessions";
-const seatPlanningQueryKey = "SeatPlanning";
+const classByExamSessionQueryKey = "ClassByExamSession";
 const filterExamSessionQueryKey = "filteredExamSession";
+type ApiHallSeatResponse = Omit<IHallResponses, "studentSeatResponses"> & {
+  studentSeatResponses?: IStudentSeatResponses[] | null;
+  StudentSeatResponses?: IStudentSeatResponses[] | null;
+};
+type ApiSeatPlanningResponse = {
+  examSessionId?: string;
+  exemSessionId?: string;
+  totalStudents?: string | number;
+  TotalStudents?: string | number;
+  hallSeatResponses?: ApiHallSeatResponse[] | null;
+};
 type ExamSessionRequest = {
   id?: string;
   name: string;
@@ -26,10 +39,6 @@ type ExamSessionRequest = {
   examHallDTOs: IHall[];
 };
 
-type SeatPlanningRequest = {
-  examSessionId: string;
-  classIds: string[];
-};
 export const useAddExamSession = () => {
   const queryClient = useQueryClient();
   return useMutation<IExamSession, Error, ExamSessionRequest>({
@@ -91,29 +100,62 @@ export const useFilterExamSessionByDate = (params?: string) => {
 
 export const useGenerateSeatPlanning = () => {
   const queryClient = useQueryClient();
-  return useMutation<ISeatPlanning, Error, SeatPlanningRequest>({
-    mutationFn: async (data: SeatPlanningRequest): Promise<ISeatPlanning> => {
-      const response = await api.post(
+  return useMutation<ISeatPlanning, Error, ISeatPlanningRequest>({
+    mutationFn: async (data: ISeatPlanningRequest): Promise<ISeatPlanning> => {
+      if (
+        !data.examSessionId?.trim() ||
+        !Array.isArray(data.classIds) ||
+        data.classIds.length === 0 ||
+        data.classIds.some(
+          (classId) => typeof classId !== "string" || !classId.trim()
+        )
+      ) {
+        throw new Error("Exam session and at least one valid class are required.");
+      }
+
+      const response = await api.post<ApiSeatPlanningResponse>(
         ExamSessionEndPoints.generateSeatPlanning,
         data
       );
-      console.log(data);
-      return response.data;
+      const result = response.data;
+      const examSessionId = result.examSessionId ?? result.exemSessionId;
+      const totalStudents = result.totalStudents ?? result.TotalStudents;
+
+      if (
+        !examSessionId ||
+        totalStudents == null ||
+        !Array.isArray(result.hallSeatResponses)
+      ) {
+        throw new Error("The API returned an invalid seat-planning response.");
+      }
+
+      return {
+        examSessionId,
+        totalStudents: String(totalStudents),
+        hallSeatResponses: result.hallSeatResponses.map((hall) => ({
+          ...hall,
+          studentSeatResponses: Array.isArray(hall.StudentSeatResponses)
+            ? hall.StudentSeatResponses
+            : Array.isArray(hall.studentSeatResponses)
+              ? hall.studentSeatResponses
+              : [],
+        })),
+      };
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: [seatPlanningQueryKey],
+    onSuccess: async (_result, request) => {
+      await queryClient.invalidateQueries({
+        queryKey: [classByExamSessionQueryKey, request.examSessionId],
       });
     },
     onError: (error) => {
-      console.error("Error adding ExamSession:", error);
+      console.error("Error generating seat planning:", error);
     },
   });
 };
 
 export const useGetClassByExamSessionId = (ExamSessionId: string) => {
   return useQuery({
-    queryKey: [queryKey, ExamSessionId],
+    queryKey: [classByExamSessionQueryKey, ExamSessionId],
     queryFn: async (): Promise<IPaginationResponse<ISeatPlanningRequest>> => {
       if (!ExamSessionId) {
         throw new Error("Id is required to get a Exam");
