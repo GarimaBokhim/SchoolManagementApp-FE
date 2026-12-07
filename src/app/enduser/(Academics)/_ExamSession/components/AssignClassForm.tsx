@@ -1,7 +1,7 @@
 "use client";
-import { useState, MouseEvent, useEffect } from "react";
+import { MouseEvent, useEffect } from "react";
 import { ButtonElement } from "@/components/Buttons/ButtonElement";
-import { useForm, SubmitHandler } from "react-hook-form";
+import { useForm, SubmitHandler, useWatch } from "react-hook-form";
 import { useGetAllClass } from "../../Class/hooks";
 import { useGenerateSeatPlanning, useGetClassByExamSessionId } from "../hooks";
 import { ISeatPlanningRequest } from "../types/IExamSession";
@@ -29,32 +29,29 @@ const AssignClassToExamSession = ({
 
   const { data: classes, isLoading } = useGetAllClass();
   const generateSeatPlanning = useGenerateSeatPlanning();
-  const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
   const { data: assignedData } = useGetClassByExamSessionId(examSessionId);
   const { handleError, clearError } = useErrorHandler();
+  const assignedClassIds = assignedData?.Items?.[0]?.classIds;
+  const selectedClassIds =
+    useWatch({ control: form.control, name: "classIds" }) ?? [];
 
   useEffect(() => {
-    if (assignedData?.Items?.[0].classIds?.length) {
-      setSelectedClassIds([...assignedData?.Items?.[0].classIds]);
-      form.setValue("classIds", [...assignedData?.Items?.[0].classIds]);
-    }
-  }, [assignedData?.Items?.[0]?.classIds]);
+    if (!assignedClassIds) return;
+    const classIds = [...assignedClassIds];
+    form.setValue("classIds", classIds);
+  }, [assignedClassIds, form]);
 
   const toggleClass = (classId: string) => {
-    setSelectedClassIds((prev) => {
-      const updated = prev.includes(classId)
-        ? prev.filter((id) => id !== classId)
-        : [...prev, classId];
-
-      form.setValue("classIds", updated);
-      return updated;
-    });
+    const updated = selectedClassIds.includes(classId)
+      ? selectedClassIds.filter((id) => id !== classId)
+      : [...selectedClassIds, classId];
+    form.setValue("classIds", updated);
   };
 
-  const onSubmit: SubmitHandler<ISeatPlanningRequest> = async () => {
+  const onSubmit: SubmitHandler<ISeatPlanningRequest> = async (formData) => {
     clearError();
-    if (selectedClassIds.length === 0) {
-      console.log("No class selected");
+    if (formData.classIds.length === 0) {
+      Toast.error("Select at least one class.");
       return;
     }
 
@@ -62,19 +59,18 @@ const AssignClassToExamSession = ({
       await toast.promise(
         generateSeatPlanning.mutateAsync({
           examSessionId,
-          classIds: selectedClassIds,
+          classIds: formData.classIds,
         }),
         {
           loading: "Assigning Classes...",
           success: "Successfully Assigned Classes",
         }
       );
+      onClose();
     } catch (error) {
-      console.log("Failed to assign classes", error);
+      console.error("Failed to assign classes to exam session:", error);
       const errorMsg = handleError(error);
       Toast.error(errorMsg);
-    } finally {
-      onClose();
     }
   };
 

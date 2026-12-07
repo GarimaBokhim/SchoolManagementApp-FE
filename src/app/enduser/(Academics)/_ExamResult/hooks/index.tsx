@@ -184,17 +184,17 @@ export const useFilterExamResultByDate = (params?: string) => {
 
 export const useGenerateMarkSheet = (studentId: string, examId: string) => {
   return useQuery({
-    queryKey: [queryKey, studentId],
+    queryKey: [queryKey, studentId, examId],
     queryFn: async (): Promise<IMarkSheet> => {
-      if (!studentId) {
-        throw new Error('Id is required to get a IssuedCertificate')
+      if (!studentId || !examId) {
+        throw new Error('Student ID and exam ID are required to generate a marksheet')
       }
       const response = await api.get<IMarkSheet>(
-        `${ExamResultEndPoints.generateMarkSheet}?studentId=${studentId}&examId=${examId}`
+        `${ExamResultEndPoints.generateMarkSheet}?studentId=${encodeURIComponent(studentId)}&examId=${encodeURIComponent(examId)}`
       )
       return response.data
     },
-    enabled: !!studentId,
+    enabled: !!studentId && !!examId,
     staleTime: 0,
     retry: false,
   })

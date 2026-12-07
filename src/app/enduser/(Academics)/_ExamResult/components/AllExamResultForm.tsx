@@ -9,7 +9,7 @@ import toast, { Toaster } from 'react-hot-toast'
 import useErrorHandler from '@/components/helpers/ErrorHandling'
 import { Toast } from '@/components/Toast/toast'
 import { EditButton } from '@/components/Buttons/EditButton'
-import { Edit, Filter, Plus, Printer, RotateCcw, Trash } from 'lucide-react'
+import { Edit, Filter, Plus, Printer, RotateCcw, Trash, X } from 'lucide-react'
 import EditExamResult from '../pages/Edit'
 import DateRangeFilter, {
   DateRangeFilterRef,
@@ -65,6 +65,12 @@ const examResultExamId = (row: ApiExamResultRow): string | undefined => {
 
 const examResultRowId = (row: ApiExamResultRow): string | undefined =>
   row.id ?? row.Id
+
+const examResultSelectionKey = (row: ApiExamResultRow): string => {
+  const rowId = examResultRowId(row)
+  if (rowId) return rowId
+  return `${examResultExamId(row) ?? ''}:${examResultStudentId(row) ?? ''}`
+}
 
 // Custom component to fetch and display student name by ID
 const StudentNameCell = ({ studentId }: { studentId: string | undefined }) => {
@@ -124,6 +130,14 @@ const AllExamResultForm = () => {
 
   const [showStudentPrint, setShowStudentPrint] = useState(false)
   const [showStudentPrintSecond, setShowStudentPrintSecond] = useState(false)
+  const [showBulkPrint, setShowBulkPrint] = useState(false)
+  const [bulkPrintFormat, setBulkPrintFormat] = useState<'school' | 'grade'>(
+    'school'
+  )
+  const [selectedExamResults, setSelectedExamResults] = useState<
+    ApiExamResultRow[]
+  >([])
+  const bulkPrintRef = useRef<HTMLDivElement>(null)
   const [selectedStudent, setSelectedStudent] = useState<string | null>('')
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null)
 
@@ -147,6 +161,95 @@ const AllExamResultForm = () => {
     isLoading,
   } = useFilterExamResultByDate(fullQuery)
   const examResultRows = paginationItems<ApiExamResultRow>(filteredExamResult)
+  const selectableRows = examResultRows.filter(
+    (row) => examResultStudentId(row) && examResultExamId(row)
+  )
+  const selectedKeys = new Set(selectedExamResults.map(examResultSelectionKey))
+  const areVisibleRowsSelected =
+    selectableRows.length > 0 &&
+    selectableRows.every((row) => selectedKeys.has(examResultSelectionKey(row)))
+
+  const toggleExamResultSelection = (row: ApiExamResultRow) => {
+    const key = examResultSelectionKey(row)
+    setSelectedExamResults((previous) =>
+      previous.some((item) => examResultSelectionKey(item) === key)
+        ? previous.filter((item) => examResultSelectionKey(item) !== key)
+        : [...previous, row]
+    )
+  }
+
+  const toggleVisibleExamResults = () => {
+    setSelectedExamResults((previous) => {
+      if (areVisibleRowsSelected) {
+        const visibleKeys = new Set(selectableRows.map(examResultSelectionKey))
+        return previous.filter((row) => !visibleKeys.has(examResultSelectionKey(row)))
+      }
+
+      const combined = new Map(
+        previous.map((row) => [examResultSelectionKey(row), row])
+      )
+      selectableRows.forEach((row) =>
+        combined.set(examResultSelectionKey(row), row)
+      )
+      return [...combined.values()]
+    })
+  }
+
+  const handlePrintSelected = () => {
+    if (selectedExamResults.length === 0) {
+      toast.error('Select at least one exam result to print.')
+      return
+    }
+    setShowBulkPrint(true)
+  }
+
+  const handlePrintSelectedMarksheets = () => {
+    const pages = bulkPrintRef.current?.querySelectorAll('.marksheet-page')
+    if (!pages?.length) {
+      toast.error('Marksheet content is not ready to print.')
+      return
+    }
+
+    const printWindow = window.open('', '_blank', 'width=1200,height=900')
+    if (!printWindow) {
+      toast.error('Popup blocked. Please allow popups for this site.')
+      return
+    }
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="UTF-8" />
+          <title>Student Marksheets</title>
+          <script src="https://cdn.tailwindcss.com"><\/script>
+          <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+          <style>
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { margin: 0; padding: 0; background: white; }
+            .marksheet-page { break-after: page; page-break-after: always; }
+            .marksheet-page:last-child { break-after: auto; page-break-after: auto; }
+            @media print {
+              @page { size: A4 portrait; margin: 0; }
+              body { margin: 0; padding: 0; }
+            }
+          </style>
+        </head>
+        <body>
+          ${Array.from(pages)
+            .map((page) => page.outerHTML)
+            .join('')}
+          <script>
+            window.onload = function() {
+              setTimeout(function() { window.print(); }, 500);
+            };
+          <\/script>
+        </body>
+      </html>
+    `)
+    printWindow.document.close()
+    printWindow.focus()
+  }
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
     null
   )
@@ -245,15 +348,23 @@ const AllExamResultForm = () => {
     <>
       <div className="md:px-4 px-4 ">
         <div className="overflow-x-auto bg-white dark:bg-[#353535] border border-gray-200 rounded-xl">
-          <div className="flex w-full justify-between p-3 px-4 pt-4 items-center ">
+          <div className="flex flex-wrap w-full justify-between p-3 px-4 pt-4 items-center gap-3">
             <h1 className="text-xl font-semibold ">All ExamResults</h1>
-            <div className="flex items-center space-x-3">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <ButtonElement
                 type="button"
                 text="Filter"
                 icon={<Filter size={14} />}
                 onClick={() => setOpenFilter(!openFilter)}
                 className="!bg-emerald-600 hover:!bg-emerald-700"
+              />
+              <ButtonElement
+                type="button"
+                text={`Print Selected${selectedExamResults.length ? ` (${selectedExamResults.length})` : ''}`}
+                icon={<Printer size={14} />}
+                onClick={handlePrintSelected}
+                disabled={selectedExamResults.length === 0}
+                className="!bg-blue-600 hover:!bg-blue-700 disabled:opacity-50"
               />
               {canAdd && (
                 <ButtonElement
@@ -321,6 +432,14 @@ const AllExamResultForm = () => {
             <table className="w-full border-collapse text-xs sm:text-sm">
               <thead>
                 <tr className="bg-gray-50 dark:text-white text-gray-700 dark:bg-[#80878c] uppercase text-sm font-semibold border-b border-gray-200">
+                  <th className="px-3 py-3 text-center w-[48px]">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all exam results on this page"
+                      checked={areVisibleRowsSelected}
+                      onChange={toggleVisibleExamResults}
+                    />
+                  </th>
                   <th className="px-4 py-3 text-left w-[60px]">S.N</th>
                   <th className="px-4 py-3">Exam Name</th>
                   <th className="px-4 py-3">Student Name</th>
@@ -331,7 +450,7 @@ const AllExamResultForm = () => {
               <tbody>
                 {isLoading ? (
                   <tr>
-                    <td colSpan={5} className="p-4 text-center text-gray-500">
+                    <td colSpan={6} className="p-4 text-center text-gray-500">
                       Loading ExamResults...
                     </td>
                   </tr>
@@ -345,6 +464,19 @@ const AllExamResultForm = () => {
                           key={examResultRowId(ExamResult) ?? index}
                           className="hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors border-b border-gray-100 dark:text-gray-100 text-gray-700"
                         >
+                          <td className="py-3 px-3 text-center">
+                            <input
+                              type="checkbox"
+                              aria-label={`Select marksheet for ${sid ?? 'student'}`}
+                              checked={selectedKeys.has(
+                                examResultSelectionKey(ExamResult)
+                              )}
+                              disabled={!sid || !eid}
+                              onChange={() =>
+                                toggleExamResultSelection(ExamResult)
+                              }
+                            />
+                          </td>
                           <td className="py-3 px-4">{index + 1}</td>
                           <td className="py-3 px-4">
                             {
@@ -415,7 +547,7 @@ const AllExamResultForm = () => {
                 ) : (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="p-4 text-center text-gray-500 italic"
                     >
                       No ExamResults found.
@@ -425,6 +557,79 @@ const AllExamResultForm = () => {
               </tbody>
             </table>
           </div>
+          {showBulkPrint && (
+            <div className="fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-lg w-full max-w-6xl max-h-[92vh] overflow-auto shadow-2xl">
+                <div className="sticky top-0 z-10 bg-white border-b p-4 flex flex-wrap justify-between items-center gap-3">
+                  <h2 className="text-lg font-semibold">
+                    Print Preview - {selectedExamResults.length} Marksheet(s)
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ButtonElement
+                      type="button"
+                      text="School Marksheet"
+                      onClick={() => setBulkPrintFormat('school')}
+                      className={
+                        bulkPrintFormat === 'school'
+                          ? '!bg-blue-600'
+                          : '!bg-gray-500'
+                      }
+                    />
+                    <ButtonElement
+                      type="button"
+                      text="Grade Sheet"
+                      onClick={() => setBulkPrintFormat('grade')}
+                      className={
+                        bulkPrintFormat === 'grade'
+                          ? '!bg-blue-600'
+                          : '!bg-gray-500'
+                      }
+                    />
+                    <ButtonElement
+                      type="button"
+                      text="Print All"
+                      icon={<Printer size={14} />}
+                      onClick={handlePrintSelectedMarksheets}
+                      className="!bg-emerald-600"
+                    />
+                    <button
+                      type="button"
+                      aria-label="Close marksheet preview"
+                      onClick={() => setShowBulkPrint(false)}
+                      className="text-gray-500 hover:text-gray-700"
+                    >
+                      <X size={22} />
+                    </button>
+                  </div>
+                </div>
+                <div ref={bulkPrintRef} className="space-y-6 p-5">
+                  {selectedExamResults.map((row) => {
+                    const studentId = examResultStudentId(row)
+                    const examId = examResultExamId(row)
+                    if (!studentId || !examId) return null
+
+                    return bulkPrintFormat === 'school' ? (
+                      <SchoolMarkSheet
+                        key={examResultSelectionKey(row)}
+                        studentId={studentId}
+                        examId={examId}
+                        onClose={() => undefined}
+                        printOnly
+                      />
+                    ) : (
+                      <SchoolMarkSheetSecond
+                        key={examResultSelectionKey(row)}
+                        studentId={studentId}
+                        examId={examId}
+                        onClose={() => undefined}
+                        printOnly
+                      />
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
           {/* First Print Modal - SchoolMarkSheet */}
           {showStudentPrint && selectedStudent && selectedExamId && (
             <SchoolMarkSheet

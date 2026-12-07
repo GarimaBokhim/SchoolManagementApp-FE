@@ -32,6 +32,7 @@ interface AppComboboxProps<T> {
   readOnly?: boolean;
   disabled?: boolean;
   className?: string;
+  clearQueryOnFocus?: boolean;
 }
 
 function InnerCombobox<T>(
@@ -54,6 +55,7 @@ function InnerCombobox<T>(
     renderOptionExtra,
     isOptionDisabled,
     readOnly = false,
+    clearQueryOnFocus = false,
   }: AppComboboxProps<T>,
   ref: React.Ref<HTMLInputElement>
 ) {
@@ -115,6 +117,9 @@ function InnerCombobox<T>(
                 onFocus={() => {
                   if (readOnly) return; // Don't open dropdown in readOnly mode
                   onFocus?.();
+                  if (clearQueryOnFocus) {
+                    setQuery("");
+                  }
                   if (!open) {
                     setIsActive(true);
                   }

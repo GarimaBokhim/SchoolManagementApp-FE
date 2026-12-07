@@ -451,6 +451,8 @@ interface ISeatPlanning {
   hallSeatResponses: IHallResponses[];
 }
 ```
+`GenerateSeatPlanning` returns `StudentSeatResponses` in PascalCase within each
+`hallSeatResponses` item. The frontend normalizes it to `studentSeatResponses`.
 
 ---
 
