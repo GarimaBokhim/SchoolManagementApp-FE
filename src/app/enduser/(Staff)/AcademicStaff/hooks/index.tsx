@@ -14,8 +14,8 @@ const AcademicTeamEndPoints = {
   getAllAcademicTeams: '/api/StaffControllers/all-AcademicTeam',
   createAcademicTeams: '/api/StaffControllers/AddAcademicTeam',
   removeAcademicTeams: '/api/StaffControllers/DeleteAcademicTeams',
-  updateAcademicTeams: '/api/StaffControllers/UpdateAcademicTeams',
-  getAcademicTeamsById: '/api/StaffControllers/GetAcademicTeamsBy',
+  updateAcademicTeams: '/api/StaffControllers/UpdateAcademicTeam',
+  getAcademicTeamsById: '/api/StaffControllers/AcademicTeam',
   filterAcademicTeamByDate: '/api/StaffControllers/FilterAcademicTeam',
   assignClass: '/api/StaffControllers/AssignClass',
   unAssignClass: '/api/StaffControllers/UnAssignClass',
@@ -99,7 +99,7 @@ export const useEditAcademicTeam = () => {
   return useMutation<
     IAcademicTeam,
     Error,
-    { id: string | unknown; data: AcademicTeamRequest }
+    { id: string; data: Omit<IAcademicTeam, 'teacherImg'> }
   >({
     mutationFn: async ({ id, data }): Promise<IAcademicTeam> => {
       if (!id) {
@@ -126,7 +126,7 @@ export const useGetAcademicTeamById = (AcademicTeamId: string) => {
         throw new Error('Id is required to get a AcademicTeam')
       }
       const response = await api.get<IAcademicTeam>(
-        `${AcademicTeamEndPoints.getAcademicTeamsById}/${AcademicTeamId}`
+        `${AcademicTeamEndPoints.getAcademicTeamsById}/${encodeURIComponent(AcademicTeamId)}`
       )
       return response.data
     },

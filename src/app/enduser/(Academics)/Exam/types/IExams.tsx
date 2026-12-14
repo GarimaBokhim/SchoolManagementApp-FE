@@ -1,7 +1,7 @@
 export interface IExam {
   id?: string;
   name: string;
-  examDate: Date;
+  examDate?: Date | string;
   isfinalExam: boolean;
   classId: string;
   schoolId: string;
@@ -18,6 +18,7 @@ export interface IExamSubjects {
   fullMarksPr: number;
   passMarksTh: number;
   fullMarksTh: number;
+  examDate: string;
 }
 
 export interface IFilterExamByDate {

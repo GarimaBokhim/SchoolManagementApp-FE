@@ -14,6 +14,7 @@ import { Toast } from '@/components/Toast/toast'
 import {
   Box,
   Eye,
+  Pencil,
   Filter,
   Plus,
   RotateCcw,
@@ -195,6 +196,7 @@ const AllAcademicTeamForm = () => {
   }
 
   const [addModal, setAddModal] = useState(false)
+  const [editingAcademicTeamId, setEditingAcademicTeamId] = useState<string | undefined>()
   const { menuStatus } = usePermissions()
   const { canAdd } = useMenuPermissionData(menuStatus)
 
@@ -410,6 +412,16 @@ const AllAcademicTeamForm = () => {
                               >
                                 <Eye size={15} />
                               </button>
+                              <button
+                                type="button"
+                                title="Update academic team member"
+                                aria-label={`Update ${AcademicTeam.fullName}`}
+                                onClick={() => setEditingAcademicTeamId(AcademicTeam.id)}
+                                disabled={!AcademicTeam.id}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-amber-600 text-white transition-colors hover:bg-amber-700 disabled:opacity-50"
+                              >
+                                <Pencil size={15} />
+                              </button>
                               <ButtonElement
                                 icon={<Box size={14} />}
                                 type="button"
@@ -477,6 +489,11 @@ const AllAcademicTeamForm = () => {
           <AddAcademicTeam
             visible={addModal}
             onClose={() => setAddModal(false)}
+          />
+          <AddAcademicTeam
+            visible={Boolean(editingAcademicTeamId)}
+            academicTeamId={editingAcademicTeamId}
+            onClose={() => setEditingAcademicTeamId(undefined)}
           />
 
           {classTeacherAcademicTeamId && (

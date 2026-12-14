@@ -32,7 +32,7 @@ const AddStudentForm = ({ form, onClose }: Props) => {
   const { data: allProvince } = useGetAllProvince()
   const { data: allClass } = useGetAllClass()
   const { data: allFeeCategories } = useFilterFeeCategoryByDate(
-    '?IsPagination=false'
+    '?startDate=2080-01-01&endDate=2090-01-01&IsPagination=false'
   )
   const [selectedFeeCategoryId, setSelectedFeeCategoryId] = useState<
     string | null

@@ -11,6 +11,7 @@ import AdmitCard from './Admitcard'
 import { useGetAllParents } from '@/app/enduser/(StudentManagement)/_Parent/hooks'
 import { IParent } from '@/app/enduser/(StudentManagement)/_Parent/types/IParents'
 import toast, { Toaster } from 'react-hot-toast'
+import { useGetSubjectByClassId } from '../../Subject/hooks'
 
 type Props = {
   ExamId: string
@@ -22,10 +23,17 @@ const PrintAdmitCardsPage = ({ ExamId }: Props) => {
   const [isOpen, setIsOpen] = useState(false)
   const [showPrintPreview, setShowPrintPreview] = useState(false)
 
-  const { data: exam } = useGetExamById(ExamId)
-  const { data: students } = useGetStudentByClass(exam?.classId as string)
+  const { data: exam, isLoading: isExamLoading } = useGetExamById(ExamId)
+  const { data: students, isLoading: areStudentsLoading } = useGetStudentByClass(exam?.classId as string)
   const { data: classDetail } = useGetClassById(exam?.classId as string)
   const { data: allParents } = useGetAllParents()
+  const { data: subjects } = useGetSubjectByClassId(exam?.classId)
+  const examSubjects = exam?.examSubjects ?? (exam as any)?.ExamSubjectDTOs ?? []
+  const formatDate = (date?: string | Date) => date ? String(date).slice(0, 10) : '—'
+  const getSubjectName = (subjectId: string) => {
+    const subject = subjects?.find((item) => item.id === subjectId)
+    return subject?.subjectName ?? 'Subject'
+  }
 
   const schoolId = useMemo(() => {
     try {
@@ -88,19 +96,21 @@ const PrintAdmitCardsPage = ({ ExamId }: Props) => {
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
-        margin: 0;
-        padding: 0;
       }
       body {
         margin: 0;
-        padding: 16px;
+        padding: 0;
         background: white;
       }
+      @page { size: A4 portrait; margin: 10mm; }
+      .print-page { width: 190mm; min-height: 277mm; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; }
       @media print {
         body {
           margin: 0;
           padding: 0;
         }
+        .print-page { width: 100%; min-height: 277mm; page-break-after: always; break-after: page; }
+        .print-page:last-child { page-break-after: auto; break-after: auto; }
       }
     </style>
   </head>
@@ -160,14 +170,15 @@ const PrintAdmitCardsPage = ({ ExamId }: Props) => {
 
       <ButtonElement
         type="button"
-        text=""
+        text={isExamLoading || areStudentsLoading ? 'Loading' : ''}
         icon={<Printer size={16} />}
         onClick={handleOpen}
+        disabled={isExamLoading || areStudentsLoading || !exam?.classId}
       />
 
       {isOpen && exam && students?.Items && (
-        <div className="fixed inset-0 ml-12 md:ml-64 sm:ml-16 xs:ml-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="bg-white max-w-[95vw] md:max-w-[85vw] lg:max-w-[75vw] xl:max-w-[70vw] max-h-full overflow-auto rounded-lg shadow-lg p-6 relative">
+        <div className="fixed inset-0 ml-12 md:ml-64 sm:ml-16 xs:ml-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white w-full max-w-6xl max-h-[90vh] overflow-auto rounded-xl shadow-2xl p-5 sm:p-7 relative">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg font-bold">{exam.name} - Admit Cards</h2>
               <div className="flex gap-3">
@@ -208,13 +219,16 @@ const PrintAdmitCardsPage = ({ ExamId }: Props) => {
                     checked={selectedStudents.includes(student.id as string)}
                     onChange={() => toggleStudent(student.id as string)}
                   />
-                  <AdmitCard
-                    student={student}
-                    exam={exam}
-                    schoolDetail={matchedSchool}
-                    classDetail={classDetail}
-                    parent={getParentForStudent(student.parentId)}
-                  />
+                  <div className="flex-1 min-w-0">
+                    <AdmitCard
+                      student={student}
+                      exam={exam}
+                      schoolDetail={matchedSchool}
+                      classDetail={classDetail}
+                      parent={getParentForStudent(student.parentId)}
+                      subjects={subjects}
+                    />
+                  </div>
                 </div>
               ))}
             </div>
@@ -223,11 +237,11 @@ const PrintAdmitCardsPage = ({ ExamId }: Props) => {
       )}
 
       {showPrintPreview && filteredStudents.length > 0 && (
-        <div className="fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-auto shadow-2xl">
-            <div className="sticky top-0 bg-white border-b p-4 flex justify-between items-center">
+        <div className="fixed inset-0 ml-12 md:ml-64 sm:ml-16 xs:ml-0 z-[9999] bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl w-full max-w-6xl h-[90vh] overflow-hidden shadow-2xl flex flex-col">
+            <div className="shrink-0 bg-white border-b p-4 flex justify-between items-center">
               <h2 className="text-lg font-semibold">
-                Print Preview - {filteredStudents.length} Admit Card(s)
+                Print Preview - {filteredStudents.length} Admit Card(s) + Routine
               </h2>
               <button
                 onClick={() => setShowPrintPreview(false)}
@@ -237,23 +251,25 @@ const PrintAdmitCardsPage = ({ ExamId }: Props) => {
               </button>
             </div>
 
-            <div className="p-6 bg-gray-50 space-y-6">
+            <div className="flex-1 min-h-0 overflow-auto p-4 sm:p-6 bg-gray-50">
               <div ref={printRef} className="space-y-6">
                 {filteredStudents.map((student) => (
-                  <div key={student.id} className="flex justify-center">
+                  <div key={student.id} className="print-page flex justify-center">
                     <AdmitCard
                       student={student}
                       exam={exam}
                       schoolDetail={matchedSchool}
                       classDetail={classDetail}
                       parent={getParentForStudent(student.parentId)}
+                      subjects={subjects}
+                      showRoutine
                     />
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="sticky bottom-0 bg-white border-t p-4 flex justify-end gap-2">
+            <div className="shrink-0 bg-white border-t p-4 flex justify-end gap-2">
               <button
                 onClick={() => setShowPrintPreview(false)}
                 className="px-6 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-medium transition"

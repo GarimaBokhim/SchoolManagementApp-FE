@@ -16,10 +16,10 @@ const filteredExamQuery = "FilteredExams";
 type ExamRequest = {
   id?: string;
   name: string;
-  examDate: Date;
   isfinalExam: boolean;
   classId: string;
   examSubjects?: IExamSubjects[];
+  updateExamSubjectDTOs?: (IExamSubjects & { examSubjectId?: string })[];
 }
 // hooks.ts
 type IExamSubjects = {
@@ -29,6 +29,7 @@ type IExamSubjects = {
   fullMarksPr: number;
   passMarksTh: number;
   fullMarksTh: number;
+  examDate: string;
 };
 
 export const useAddExam = () => {

@@ -14,19 +14,53 @@ import { useFilterClassByDate } from "../../Class/hooks";
 import { useGetSubjectByClassId } from "../../Subject/hooks";
 import { validateExamSubjects } from "../validators/examValidation";
 import { useExamValidation } from "../hooks/useExamValidation";
+import { useEditExam, useGetExamById } from "../hooks";
 
 type Props = {
   form: UseFormReturn<IExam>;
   onClose: () => void;
+  ExamId?: string;
 };
 
-const AddExamForm = ({ form, onClose }: Props) => {
+const toDateInputValue = (value?: string | Date) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+};
+
+const AddExamForm = ({ form, onClose, ExamId }: Props) => {
   useExamValidation(form);
   const addExam = useAddExam();
+  const editExam = useEditExam();
+  const { data: examData } = useGetExamById(ExamId ?? "");
   const { handleError, clearError } = useErrorHandler();
   const { data: allClass } = useFilterClassByDate("?IsPagination=false");
 
   const [selectedClass, setSelectedClass] = useState<string>("");
+  const isEdit = Boolean(ExamId);
+
+  useEffect(() => {
+    if (!examData) return;
+    const subjects =
+      examData.examSubjects ?? (examData as any).ExamSubjectDTOs ?? [];
+    form.reset({
+      name: examData.name,
+      examDate: undefined,
+      isfinalExam: examData.isfinalExam,
+      classId: examData.classId,
+      schoolId: examData.schoolId,
+      examSubjects: subjects.map((s: any) => ({
+        examSubjectId: s.id ?? s.examSubjectId ?? "",
+        subjectId: s.subjectId,
+        passMarksPr: s.passMarksPr ?? 0,
+        fullMarksPr: s.fullMarksPr ?? 0,
+        passMarksTh: s.passMarksTh ?? 0,
+        fullMarksTh: s.fullMarksTh ?? 0,
+        examDate: toDateInputValue(s.examDate),
+      })),
+    });
+    setSelectedClass(examData.classId);
+  }, [examData, form]);
 
   const { data: allSubjects, isLoading: subjectsLoading } =
     useGetSubjectByClassId(selectedClass);
@@ -39,7 +73,7 @@ const AddExamForm = ({ form, onClose }: Props) => {
 
   // Auto-populate subjects when class changes
   useEffect(() => {
-    if (!allSubjects) return;
+    if (!allSubjects || isEdit) return;
 
     replace(
       allSubjects.map((subject) => ({
@@ -49,14 +83,15 @@ const AddExamForm = ({ form, onClose }: Props) => {
         passMarksPr: 0,
         fullMarksTh: 0,
         passMarksTh: 0,
+        examDate: "",
       }))
     );
-  }, [allSubjects]);
+  }, [allSubjects, isEdit]);
 
   const handleClose = () => {
     form.reset({
       name: "",
-      examDate: "" as any,
+      examDate: undefined,
       isfinalExam: false,
       classId: "",
       schoolId: "",
@@ -81,28 +116,37 @@ const AddExamForm = ({ form, onClose }: Props) => {
       return;
     }
 
+    const examSubjects = (data.examSubjects ?? []).map((s) => ({
+      ...(isEdit && s.examSubjectId ? { examSubjectId: s.examSubjectId } : {}),
+      subjectId: s.subjectId,
+      passMarksPr: parseFloat(String(s.passMarksPr)),
+      fullMarksPr: parseFloat(String(s.fullMarksPr)),
+      passMarksTh: parseFloat(String(s.passMarksTh)),
+      fullMarksTh: parseFloat(String(s.fullMarksTh)),
+      examDate: s.examDate ? new Date(s.examDate).toISOString() : "",
+    }));
     const formattedData = {
+      ...(isEdit ? { id: ExamId } : {}),
       name: data.name,
-      examDate: data.examDate
-        ? new Date(data.examDate).toISOString()
-        : new Date().toISOString(),
       isfinalExam: data.isfinalExam || false,
       classId: data.classId,
-      schoolId: data.schoolId,
-      examSubjects: (data.examSubjects ?? []).map((s) => ({
-        subjectId: s.subjectId,
-        passMarksPr: parseFloat(String(s.passMarksPr)),
-        fullMarksPr: parseFloat(String(s.fullMarksPr)),
-        passMarksTh: parseFloat(String(s.passMarksTh)),
-        fullMarksTh: parseFloat(String(s.fullMarksTh)),
-      })),
+      ...(isEdit
+        ? { updateExamSubjectDTOs: examSubjects }
+        : { examSubjects }),
     };
 
     try {
-      await toast.promise(addExam.mutateAsync(formattedData as any), {
-        loading: "Adding Exam...",
-        success: "Successfully added Exam",
-      });
+      await toast.promise(
+        isEdit
+          ? editExam.mutateAsync({ id: ExamId!, data: formattedData as any })
+          : addExam.mutateAsync(formattedData as any),
+        {
+          loading: isEdit ? "Updating Exam..." : "Adding Exam...",
+          success: isEdit
+            ? "Successfully Updated Exam"
+            : "Successfully added Exam",
+        }
+      );
       handleClose();
     } catch (error) {
       const errorMsg = handleError(error);
@@ -119,7 +163,9 @@ const AddExamForm = ({ form, onClose }: Props) => {
       <fieldset>
         {/* Header */}
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-xl font-semibold">Add Exam</h1>
+          <h1 className="text-xl font-semibold">
+            {isEdit ? "Update Exam" : "Add Exam"}
+          </h1>
           <button type="button" onClick={handleClose}>
             <X strokeWidth={3} />
           </button>
@@ -136,15 +182,6 @@ const AddExamForm = ({ form, onClose }: Props) => {
               form={form}
               name="name"
               placeholder="Enter Name"
-              required
-            />
-
-            <InputElement
-              label="Exam Date"
-              form={form}
-              name="examDate"
-              inputType="date"
-              isExpiryDate={true}
               required
             />
 
@@ -218,6 +255,13 @@ const AddExamForm = ({ form, onClose }: Props) => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <InputElement
+                    label="Exam Date"
+                    form={form}
+                    name={`examSubjects.${index}.examDate`}
+                    inputType="date"
+                    required
+                  />
+                  <InputElement
                     label="Full Marks (Theory)"
                     form={form}
                     name={`examSubjects.${index}.fullMarksTh`}
@@ -271,7 +315,7 @@ const AddExamForm = ({ form, onClose }: Props) => {
           <div className="flex flex-col items-center mt-6 gap-2">
             <ButtonElement
               type="button"
-              text="Submit"
+              text={isEdit ? "Update" : "Submit"}
               onClick={() =>
                 form.handleSubmit(onSubmit, (errors) => {
                   console.error("Form validation errors:", errors);

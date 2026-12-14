@@ -1,13 +1,17 @@
 "use client";
 import { useForm } from "react-hook-form";
 import { IAcademicTeam } from "../types/IAcademicTeam";
-import AddAcademicTeamForm from "../components/AddAcademicTeam]";
+import AddAcademicTeamForm from "../components/AddAcademicTeam";
+import { useGetAcademicTeamById } from "../hooks";
+import { useEffect } from "react";
 
 interface Props {
   visible: boolean;
   onClose?: () => void;
+  academicTeamId?: string;
 }
-const AddAcademicTeam = ({ visible, onClose }: Props) => {
+const AddAcademicTeam = ({ visible, onClose, academicTeamId }: Props) => {
+  const { data } = useGetAcademicTeamById(academicTeamId ?? '');
   const form = useForm<IAcademicTeam>({
     defaultValues: {
       id: "",
@@ -28,6 +32,13 @@ const AddAcademicTeam = ({ visible, onClose }: Props) => {
 
     // resolver: yupResolver(AcademicTeamValidator),
   });
+  useEffect(() => {
+    if (data && academicTeamId) {
+      // Never preload a stored/returned password into the editable form.
+      // The password field stays empty unless the user enters a replacement.
+      form.reset({ ...data, password: '', teacherImg: data.teacherImg });
+    }
+  }, [data, academicTeamId, form]);
   const handleOnClose = () => {
     if (onClose) onClose();
   };
@@ -45,7 +56,7 @@ const AddAcademicTeam = ({ visible, onClose }: Props) => {
                rounded-lg overflow-auto p-6 md:p-8 shadow-lg"
       >
         <button className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl"></button>
-        <AddAcademicTeamForm form={form} onClose={handleOnClose} />
+        <AddAcademicTeamForm form={form} onClose={handleOnClose} academicTeamId={academicTeamId} />
       </div>
     </div>
   );

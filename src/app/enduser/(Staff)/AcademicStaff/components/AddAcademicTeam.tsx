@@ -4,10 +4,10 @@ import { InputElement } from '@/components/Input/InputElement'
 import { ButtonElement } from '@/components/Buttons/ButtonElement'
 import { Toast } from '@/components/Toast/toast'
 import { AppCombobox } from '@/components/Input/ComboBox'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { IAcademicTeam } from '../types/IAcademicTeam'
-import { useAddAcademicTeam } from '../hooks'
+import { useAddAcademicTeam, useEditAcademicTeam } from '../hooks'
 import toast from 'react-hot-toast'
 import useErrorHandler from '@/components/helpers/ErrorHandling'
 import {
@@ -20,9 +20,11 @@ import { useGetAllRoles } from '@/app/SuperAdmin/accessControl/roles/hooks'
 type Props = {
   form: UseFormReturn<IAcademicTeam>
   onClose: () => void
+  academicTeamId?: string
 }
-const AddAcademicTeamForm = ({ form, onClose }: Props) => {
+const AddAcademicTeamForm = ({ form, onClose, academicTeamId }: Props) => {
   const addAcademicTeam = useAddAcademicTeam()
+  const updateAcademicTeam = useEditAcademicTeam()
   const { handleError, clearError } = useErrorHandler()
   const { data: allProvince } = useGetAllProvince()
   const [genderStatus, setGenderStatus] = useState<number | null>(null)
@@ -43,19 +45,41 @@ const AddAcademicTeamForm = ({ form, onClose }: Props) => {
   const { data: filteredVdc } = useGetVDCByDistrict(selectedDistrictId)
   const { data: filteredMunicipality } =
     useGetMunicipalityByDistrict(selectedDistrictId)
+  const formProvinceId = form.watch('provinceId')
+  const formDistrictId = form.watch('districtId')
+  const formMunicipalityId = form.watch('municipalityId')
+  const formVdcId = form.watch('vdcid')
+  const formGender = form.watch('gender')
+  const formRoles = form.watch('rolesId')
+  const formRoleId = Array.isArray(formRoles) ? (formRoles[0] ?? null) : null
+  const getRoleLabel = useCallback((role: { Name?: string } | null) => role?.Name ?? '', [])
+
+  useEffect(() => {
+    setSelectedProvinceId(formProvinceId ?? 0)
+    setSelectedDistrictId(formDistrictId ?? 0)
+    setSelectedMunicipalityId(formMunicipalityId ?? null)
+    setSelectedVdcId(formVdcId ?? null)
+    setGenderStatus(formGender ?? null)
+  }, [formProvinceId, formDistrictId, formMunicipalityId, formVdcId, formGender])
+
+  useEffect(() => {
+    setSelectedRoleId(formRoleId)
+  }, [formRoleId])
 
   const handleClose = () => {
     form.reset()
+    onClose()
   }
   const onSubmit: SubmitHandler<IAcademicTeam> = async (data) => {
     clearError()
+    const selectedRoleId = data.rolesId?.[0]
     const formData = new FormData()
     formData.append('email', data.email)
     formData.append('username', data.username)
-    formData.append('password', data.password)
+    if (data.password) formData.append('password', data.password)
     formData.append('fullName', data.fullName)
-    if (data.teacherImg) {
-      formData.append('teacherImg', data.teacherImg as File)
+    if (image || (data.teacherImg instanceof File)) {
+      formData.append('teacherImg', (image || data.teacherImg) as File)
     }
     formData.append('address', data.address)
     formData.append('provinceId', String(data.provinceId))
@@ -64,14 +88,24 @@ const AddAcademicTeamForm = ({ form, onClose }: Props) => {
     formData.append('municipalityId', String(data.municipalityId))
     formData.append('wardNumber', String(data.wardNumber))
     formData.append('gender', String(data.gender))
-    data.rolesId.forEach((role) => {
-      formData.append('rolesId', role)
-    })
+    if (selectedRoleId) formData.append('rolesId', selectedRoleId)
     try {
-      await toast.promise(addAcademicTeam.mutateAsync(formData), {
-        loading: 'Adding AcademicTeam...',
-        success: 'Successfully added AcademicTeam',
-      })
+      if (academicTeamId) {
+        const { teacherImg, ...updateData } = data
+        void teacherImg
+        await toast.promise(updateAcademicTeam.mutateAsync({
+          id: academicTeamId,
+          data: { ...updateData, rolesId: selectedRoleId ? [selectedRoleId] : [] },
+        }), {
+          loading: 'Updating AcademicTeam...',
+          success: 'Successfully updated AcademicTeam',
+        })
+      } else {
+        await toast.promise(addAcademicTeam.mutateAsync(formData), {
+          loading: 'Adding AcademicTeam...',
+          success: 'Successfully added AcademicTeam',
+        })
+      }
       handleClose()
     } catch (error) {
       const errorMsg = handleError(error)
@@ -108,7 +142,7 @@ const AddAcademicTeamForm = ({ form, onClose }: Props) => {
         <fieldset className="space-y-8 bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700">
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-50">
-              Add AcademicTeam
+              {academicTeamId ? 'Update AcademicTeam' : 'Add AcademicTeam'}
             </h1>
             <button
               type="button"
@@ -175,8 +209,9 @@ const AddAcademicTeamForm = ({ form, onClose }: Props) => {
                     label="Password"
                     form={form}
                     name="password"
-                    type="Password"
-                    placeholder="Enter Password"
+                    inputType="password"
+                    placeholder={academicTeamId ? '********' : 'Enter Password'}
+                    customStyle="placeholder:opacity-100"
                   />
                   <AppCombobox
                     label="Gender"
@@ -215,7 +250,6 @@ const AddAcademicTeamForm = ({ form, onClose }: Props) => {
                     dropdownPositionClass="absolute"
                     label="Role"
                     name="rolesId"
-                    form={form}
                     options={allRoles?.Items}
                     selected={
                       allRoles?.Items?.find((g) => g?.Id === selectedRoleId) ||
@@ -225,11 +259,19 @@ const AddAcademicTeamForm = ({ form, onClose }: Props) => {
                       const id = group?.Id ?? null
 
                       setSelectedRoleId(id)
-                      if (id) form.setValue('rolesId', [id])
+                      form.setValue('rolesId', id ? [id] : [], {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      })
                     }}
-                    getLabel={(g) => g?.Name ?? ''}
+                    getLabel={getRoleLabel}
                     getValue={(g) => g?.Id ?? ''}
                   />
+                  {form.formState.errors.rolesId?.message && (
+                    <span className="text-sm text-red-500">
+                      {form.formState.errors.rolesId.message}
+                    </span>
+                  )}
                 </div>
               </div>
             </section>
@@ -331,7 +373,7 @@ const AddAcademicTeamForm = ({ form, onClose }: Props) => {
             <div className="flex justify-center mt-8">
               <ButtonElement
                 type="submit"
-                text="Submit"
+                text={academicTeamId ? 'Update' : 'Submit'}
                 className="bg-teal-500 hover:bg-teal-600 text-white px-6 py-2 rounded-lg shadow-md transition-all"
               />
             </div>
