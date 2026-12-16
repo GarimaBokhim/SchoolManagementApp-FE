@@ -163,7 +163,7 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
       <fieldset>
         {/* Header */}
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-xl font-semibold">
+          <h1 id={isEdit ? "edit-exam-dialog-title" : undefined} className="text-xl font-semibold">
             {isEdit ? "Update Exam" : "Add Exam"}
           </h1>
           <button type="button" onClick={handleClose}>
@@ -259,6 +259,7 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
                     form={form}
                     name={`examSubjects.${index}.examDate`}
                     inputType="date"
+                    isExpiryDate
                     required
                   />
                   <InputElement

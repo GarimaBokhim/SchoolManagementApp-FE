@@ -5,20 +5,20 @@
 import { SubmitHandler, UseFormReturn, useFieldArray } from 'react-hook-form'
 import { InputElement } from '@/components/Input/InputElement'
 import { ButtonElement } from '@/components/Buttons/ButtonElement'
-import { Toast } from '@/components/Toast/toast'
-import { useEffect, useState, ChangeEvent } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { IExamResult, IExamUpdateResult } from '../types/IExamResults'
-import { useEditExamResult, useGetExamResultById } from '../hooks'
+import { AssessmentOption, useEditExamResult, useGetAssessmentTypes, useGetExamResultById } from '../hooks'
 import toast from 'react-hot-toast'
 import useErrorHandler from '@/components/helpers/ErrorHandling'
 import { AppCombobox } from '@/components/Input/ComboBox'
 import { useGetAllExams } from '../../Exam/hooks'
 import { useGetStudentByClass, useGetStudentById } from '@/app/enduser/(StudentManagement)/Student/hooks'
-import { useGetSubjectByClassId, useGetSubjectById } from '../../Subject/hooks'
+import { useGetSubjectByClassId } from '../../Subject/hooks'
 import { useGetAllClass } from '../../Class/hooks'
 import { IStudent } from '@/app/enduser/(StudentManagement)/Student/types/IStudents'
 import { IExam } from '../../Exam/types/IExams'
+import { ISubjectByClass } from '../../Subject/types/ISubjects'
 
 type Props = {
   form: UseFormReturn<IExamResult>
@@ -37,6 +37,7 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null)
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null)
   const [selectedClassId, setSelectedClassId] = useState<string | undefined>('')
+  const [assessmentDrafts, setAssessmentDrafts] = useState<Record<string, string>>({})
 
   const { data: ExamResultData, isLoading: isLoadingExamResult } =
     useGetExamResultById(ExamResultId)
@@ -48,16 +49,10 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
     selectedExamId ?? undefined
   )
 
-  const subjectMap = new Map(
-    (allSubject ?? []).map((subject: any) => [
-      subject.id,
-      subject
-    ])
-  )
-
   const { data: allStudents } = useGetStudentByClass(selectedClassId || '')
 
   const { data: allClass } = useGetAllClass()
+  const { data: assessmentTypes = [] } = useGetAssessmentTypes()
 
   const { data: studentData, isLoading: isLoadingStudent } =
     useGetStudentById(ExamResultData?.studentId || '')
@@ -66,6 +61,11 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
     control,
     name: 'marksObtained',
   })
+  const {
+    fields: assessmentFields,
+    append: appendAssessment,
+    remove: removeAssessment,
+  } = useFieldArray({ control, name: 'assessmentMarks' })
 
   // INIT — populate form from existing ExamResult
   useEffect(() => {
@@ -90,6 +90,7 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
       studentId: ExamResultData.studentId,
       remarks: ExamResultData.remarks,
       marksObtained: normalizedMarks,
+      assessmentMarks: ExamResultData.assessmentMarks ?? [],
     });
   }, [ExamResultData, allExam, reset])
 
@@ -107,6 +108,10 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
 
   const onSubmit: SubmitHandler<IExamResult> = async (data) => {
     clearError()
+    const toastId = toast.loading('Updating Exam Result...', {
+      position: 'top-right',
+    })
+
     try {
       const transformedData = {
         examId: data.examId,
@@ -119,44 +124,53 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
           thMarksObtaineds: item.thMarksObtaineds,
           fullMarks: item.fullMarks,
         })),
+        assessmentMarks: (data.assessmentMarks ?? []).map((item) => ({
+          subjectId: item.subjectId,
+          assessmentTypeId: item.assessmentTypeId,
+          marksObtained: Number(item.marksObtained) || 0,
+        })),
       }
 
-      await toast.promise(
-        editExamResult.mutateAsync({ id: ExamResultId, data: transformedData as any }),
-        {
-          loading: 'Updating Exam Result...',
-          success: 'Successfully Updated Exam Result',
-        }
-      )
+      await editExamResult.mutateAsync({ id: ExamResultId, data: transformedData as any })
+      toast.success('Successfully Updated Exam Result', {
+        id: toastId,
+        position: 'top-right',
+        duration: 4000,
+      })
 
       handleClose()
     } catch (error) {
-      Toast.error(handleError(error))
+      toast.error(handleError(error), {
+        id: toastId,
+        position: 'top-right',
+        duration: 5000,
+      })
     }
   }
 
-  const handleMarksBlur =
-    (index: number, currentFullMarks: number | undefined) =>
-      (e: ChangeEvent<HTMLInputElement>) => {
-        const value = Number(e.target.value)
-        if (currentFullMarks !== undefined && value > currentFullMarks) {
-          alert(`Obtained marks cannot exceed full marks (${currentFullMarks})`)
-          setValue(`marksObtained.${index}.marksObtained` as any, currentFullMarks)
-        }
-      }
-
   if (isLoadingExamResult || isLoadingExams || isLoadingStudent) {
-    return <div className="text-center p-10">Loading...</div>
+    return (
+      <div className="fixed inset-0 z-[100] ml-12 flex items-center justify-center bg-black/40 p-3 backdrop-blur-sm sm:ml-16 sm:p-5 md:ml-64">
+      <div className="flex min-h-48 w-full max-w-[min(96vw,1400px)] items-center justify-center rounded-xl bg-white p-8 text-sm text-slate-500 shadow-2xl dark:bg-[#27272a] dark:text-slate-300">
+          Loading exam result…
+        </div>
+      </div>
+    )
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 backdrop-blur-sm ml-[13%]">
-      <div className="bg-[#FBFBFB] dark:bg-[#27272a] w-full max-w-[90vw] h-full rounded-lg overflow-auto p-10 shadow-lg">
+    <div className="fixed inset-0 z-[100] ml-12 flex items-start justify-center overflow-y-auto bg-black/40 p-3 backdrop-blur-sm sm:ml-16 sm:p-5 md:ml-64 md:items-center">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-exam-result-dialog-title"
+        className="my-auto max-h-[94vh] w-full max-w-[min(96vw,1400px)] overflow-y-auto rounded-xl bg-[#FBFBFB] p-5 shadow-2xl dark:bg-[#27272a] sm:p-7"
+      >
 
         {/* HEADER */}
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-xl font-semibold">Edit Exam Result</h1>
-          <button onClick={handleClose}>
+          <h1 id="edit-exam-result-dialog-title" className="text-xl font-semibold">Edit Exam Result</h1>
+          <button type="button" onClick={handleClose} aria-label="Close edit exam result">
             <X />
           </button>
         </div>
@@ -235,26 +249,35 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
                 `marksObtained.${index}.subjectId`
               )
 
-              const currentFullMarks = watch(
-                `marksObtained.${index}.fullMarks`
-              )
-
-
-              const subject = subjectMap.get(currentSubjectId)
+              const subjectAssessmentFields = assessmentFields
+                .map((assessmentField, assessmentIndex) => ({ assessmentField, assessmentIndex }))
+                .filter(({ assessmentIndex }) => watch(`assessmentMarks.${assessmentIndex}.subjectId`) === currentSubjectId)
 
               return (
-                <div
-                  key={field.id}
-                  className="grid grid-cols-12 gap-4 items-center p-2 border rounded-md mb-4"
-                >
+                <Fragment key={field.id}>
+                <div className="grid grid-cols-1 items-center gap-4 rounded-t-lg border border-slate-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900/30 md:grid-cols-12">
 
                   {/* SUBJECT */}
-                  <div className="col-span-12 md:col-span-5">
-
-                    <div className="w-full px-3 py-2 border rounded-md">
-                      {subject?.subjectName}
-                    </div>
-
+                  <div className="col-span-12 md:col-span-4">
+                    <AppCombobox<ISubjectByClass>
+                      label="Subject"
+                      name={`marksObtained.${index}.subjectId`}
+                      form={form}
+                      options={(allSubject ?? []).filter(option => option.id === currentSubjectId || !fields.some((_, rowIndex) => rowIndex !== index && watch(`marksObtained.${rowIndex}.subjectId`) === option.id))}
+                      value={currentSubjectId}
+                      selected={allSubject?.find(option => option.id === currentSubjectId)}
+                      onSelect={option => {
+                        const nextSubjectId = option?.id ?? ''
+                        setValue(`marksObtained.${index}.subjectId`, nextSubjectId, { shouldDirty: true, shouldValidate: true })
+                        assessmentFields.forEach((_, assessmentIndex) => {
+                          if (watch(`assessmentMarks.${assessmentIndex}.subjectId`) === currentSubjectId) {
+                            setValue(`assessmentMarks.${assessmentIndex}.subjectId`, nextSubjectId, { shouldDirty: true })
+                          }
+                        })
+                      }}
+                      getLabel={option => option.subjectName}
+                      getValue={option => option.id}
+                    />
                   </div>
 
 
@@ -300,29 +323,105 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
                       form={form}
                       name={`marksObtained.${index}.fullMarks`}
                       inputType="number"
-                      readOnly
+                      type="number"
+                      step="0.01"
+                      min={0}
                     />
 
                   </div>
 
 
                 </div>
+
+                <div className="mb-4 rounded-b-lg border border-t-0 border-slate-200 bg-slate-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
+                  <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Assessment marks</h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Existing assessment marks are loaded below and can be edited or removed.</p>
+                    </div>
+                    <div className="flex items-center gap-2 sm:w-[min(28rem,60%)]">
+                      <div className="min-w-0 flex-1">
+                        <AppCombobox<AssessmentOption>
+                          name={`assessmentType.${field.id}`}
+                          label="Assessment type"
+                          placeholder="Choose assessment…"
+                          dropdownPositionClass="absolute top-full left-0 right-0 mt-1"
+                          options={assessmentTypes.filter(option => !subjectAssessmentFields.some(({ assessmentIndex }) => watch(`assessmentMarks.${assessmentIndex}.assessmentTypeId`) === option.id))}
+                          value={assessmentDrafts[currentSubjectId] ?? ''}
+                          selected={assessmentTypes.find(option => option.id === assessmentDrafts[currentSubjectId]) ?? undefined}
+                          onSelect={option => setAssessmentDrafts(prev => ({ ...prev, [currentSubjectId]: option?.id ?? '' }))}
+                          getLabel={option => option.name}
+                          getValue={option => option.id}
+                        />
+                      </div>
+                      <ButtonElement
+                        type="button"
+                        text="Add"
+                        onClick={() => {
+                          const assessmentTypeId = assessmentDrafts[currentSubjectId]
+                          if (!assessmentTypeId || !currentSubjectId) return
+                          appendAssessment({ subjectId: currentSubjectId, assessmentTypeId, marksObtained: 0 })
+                          setAssessmentDrafts(prev => ({ ...prev, [currentSubjectId]: '' }))
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {subjectAssessmentFields.length ? (
+                    <div className="space-y-2">
+                      {subjectAssessmentFields.map(({ assessmentField, assessmentIndex }) => {
+                        const assessmentTypeId = watch(`assessmentMarks.${assessmentIndex}.assessmentTypeId`)
+                        return (
+                          <div key={assessmentField.id} className="grid grid-cols-1 items-center gap-3 rounded-md bg-white px-3 py-2 dark:bg-zinc-900 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
+                            <AppCombobox<AssessmentOption>
+                              name={`assessmentMarks.${assessmentIndex}.assessmentTypeId`}
+                              label="Assessment type"
+                              form={form}
+                              options={assessmentTypes.filter(option => option.id === assessmentTypeId || !assessmentFields.some((_, otherIndex) => otherIndex !== assessmentIndex && watch(`assessmentMarks.${otherIndex}.subjectId`) === currentSubjectId && watch(`assessmentMarks.${otherIndex}.assessmentTypeId`) === option.id))}
+                              value={assessmentTypeId}
+                              selected={assessmentTypes.find(option => option.id === assessmentTypeId) ?? undefined}
+                              onSelect={option => setValue(`assessmentMarks.${assessmentIndex}.assessmentTypeId`, option?.id ?? '')}
+                              getLabel={option => option.name}
+                              getValue={option => option.id}
+                            />
+                            <InputElement
+                              label="Assessment marks"
+                              form={form}
+                              name={`assessmentMarks.${assessmentIndex}.marksObtained`}
+                              type="number"
+                              step="0.01"
+                              min={0}
+                              placeholder="0"
+                            />
+                            <button type="button" aria-label="Remove assessment mark" onClick={() => removeAssessment(assessmentIndex)} className="justify-self-end rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"><X size={16} /></button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <p className="rounded-md border border-dashed border-slate-300 px-3 py-3 text-center text-sm text-slate-500 dark:border-zinc-600 dark:text-slate-400">No assessments added for this subject.</p>
+                  )}
+                  {!assessmentTypes.length && <p className="mt-2 text-xs text-amber-600">Assessment types could not be loaded.</p>}
+                </div>
+                </Fragment>
               )
             })}
 
-            <ButtonElement
-              type="button"
-              text="Add Subject"
-              onClick={() =>
-                append({
-                  subjectId: '',
-                  prMarksObtaineds: 0,
-                  thMarksObtaineds: 0,
-                  fullMarks: 0,
-                  isNew: true,
-                } as any)
-              }
-            />
+            <div className="flex justify-end">
+              <ButtonElement
+                type="button"
+                text="Add Subject"
+                onClick={() =>
+                  append({
+                    subjectId: '',
+                    prMarksObtaineds: 0,
+                    thMarksObtaineds: 0,
+                    fullMarks: 0,
+                    isNew: true,
+                  } as any)
+                }
+              />
+            </div>
           </div>
 
           {/* ACTIONS */}

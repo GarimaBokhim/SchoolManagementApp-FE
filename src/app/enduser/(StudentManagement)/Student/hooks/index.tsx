@@ -38,6 +38,22 @@ const normalizeGenderStatus = (raw: unknown): number => {
   return 1
 }
 
+const normalizeStudentDate = (value: unknown): string => {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString().slice(0, 10)
+  }
+  if (typeof value !== 'string' || !value.trim()) return ''
+
+  const dateValue = value.trim()
+  const localizedDate = dateValue.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/)
+  if (localizedDate) {
+    const [, month, day, year] = localizedDate
+    return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+  }
+
+  return dateValue.split('T')[0]
+}
+
 const normalizeStudent = (data: unknown): IStudent => {
   const raw = data as Record<string, unknown>
   return {
@@ -56,16 +72,17 @@ const normalizeStudent = (data: unknown): IStudent => {
     studentStatus: Number(
       raw.studentStatus ?? raw.StudentStatus ?? raw.status ?? raw.Status ?? 0
     ),
-    dateOfBirth: (raw.dateOfBirth ?? raw.DateOfBirth ?? '') as string,
+    dateOfBirth: normalizeStudentDate(raw.dateOfBirth ?? raw.DateOfBirth),
     email: String(raw.email ?? raw.Email ?? ''),
     phoneNumber: String(raw.phoneNumber ?? raw.PhoneNumber ?? ''),
     studentImg: (raw.studentImg ?? raw.StudentImg ?? '') as string,
     imageUrl: String(raw.imageUrl ?? raw.ImageUrl ?? ''),
     address: String(raw.address ?? raw.Address ?? ''),
-    enrollmentDate: (raw.enrollmentDate ?? raw.EnrollmentDate ?? '') as string,
+    enrollmentDate: normalizeStudentDate(raw.enrollmentDate ?? raw.EnrollmentDate),
     parentId: String(raw.parentId ?? raw.ParentId ?? ''),
     classSectionId: String(raw.classSectionId ?? raw.ClassSectionId ?? ''),
     classId: String(raw.classId ?? raw.ClassId ?? ''),
+    className: String(raw.className ?? raw.ClassName ?? ''),
     provinceId: Number(raw.provinceId ?? raw.ProvinceId ?? 0),
     districtId: Number(raw.districtId ?? raw.DistrictId ?? 0),
     municipalityId: Number(raw.municipalityId ?? raw.MunicipalityId ?? 0),

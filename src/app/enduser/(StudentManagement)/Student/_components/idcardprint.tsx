@@ -2,7 +2,7 @@
 
 import React, { useState, useRef } from 'react'
 import { Printer, X } from 'lucide-react'
-import toast, { Toaster } from 'react-hot-toast'
+import toast from 'react-hot-toast'
 import { ButtonElement } from '@/components/Buttons/ButtonElement'
 import StudentIDCard from './printstudentcard'
 
@@ -72,8 +72,6 @@ export const PrintIDCardButton = ({ StudentId }: { StudentId: string }) => {
 
   return (
     <>
-      <Toaster position="top-right" />
-
       <ButtonElement
         icon={<Printer size={18} />}
         type="button"
