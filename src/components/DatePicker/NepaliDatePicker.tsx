@@ -120,7 +120,13 @@ export function NepaliDatePicker<T extends FieldValues>({
     // Sync when defaultBsDate or value changes (async edit form load)
     useEffect(() => {
         const dateToSync = value ?? defaultBsDate
-        if (!dateToSync) return;
+        if (!dateToSync) {
+            setSelectedBS(null)
+            setDisplayValue('')
+            setCurrentYear(today.year)
+            setCurrentMonth(today.month)
+            return
+        }
         const parts = dateToSync.split('-').map(Number);
         if (parts.length !== 3 || parts.some(isNaN)) return;
         const bs = { year: parts[0], month: parts[1], day: parts[2] };
@@ -247,6 +253,7 @@ export function NepaliDatePicker<T extends FieldValues>({
                 <Popover open={open} onOpenChange={setOpen}>
                     <PopoverTrigger asChild>
                         <Button
+                            type="button"
                             id="nepali-date-picker"
                             variant="ghost"
                             className="absolute top-1/2 right-2 size-6 -translate-y-1/2"

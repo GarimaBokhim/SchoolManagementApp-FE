@@ -31,9 +31,39 @@ const studentName = (student: IStudent) =>
     .filter(Boolean)
     .join(' ')
 
+const resolveSchoolLogoUrl = (value?: string | null): string | null => {
+  const path = value?.trim()
+  if (!path || path === '-' || path.toLowerCase() === 'string') return null
+  if (/^https?:\/\//i.test(path) || path.startsWith('data:')) return path
+
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.trim()
+  if (!apiUrl) return `/${path.replace(/^\/+/, '')}`
+
+  try {
+    const base = new URL(apiUrl)
+    base.pathname = ''
+    base.search = ''
+    base.hash = ''
+    return `${base.toString().replace(/\/$/, '')}/${path.replace(/^\/+/, '')}`
+  } catch {
+    return `${apiUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
+  }
+}
+
 const AdmitCard = forwardRef<HTMLDivElement, AdmitCardProps>(
   ({ student, exam, schoolDetail, classDetail, parent, subjects = [], showRoutine = false }, ref) => {
     const examSubjects = (exam?.examSubjects ?? (exam as any)?.ExamSubjectDTOs ?? []) as IExamSubjects[]
+    const schoolLogoData = schoolDetail as
+      | (ISchool & { ImageUrl?: string; LogoUrl?: string; logo?: string })
+      | null
+      | undefined
+    const schoolLogoUrl = resolveSchoolLogoUrl(
+      schoolLogoData?.imageUrl ??
+        schoolLogoData?.ImageUrl ??
+        schoolLogoData?.LogoUrl ??
+        schoolLogoData?.logo ??
+        (typeof schoolLogoData?.logoUrl === 'string' ? schoolLogoData.logoUrl : null)
+    )
     const getSubjectName = (subjectId: string) => {
       const subject = subjects.find((item) => item.id === subjectId)
       return subject?.subjectName ?? subject?.name ?? 'Subject'
@@ -41,14 +71,23 @@ const AdmitCard = forwardRef<HTMLDivElement, AdmitCardProps>(
 
     return (
       <div ref={ref} className="w-full min-w-0 bg-white text-slate-800 font-sans border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-        <header className="relative flex items-center gap-4 bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 px-7 py-5 text-white">
-          {schoolDetail?.imageUrl && <img src={schoolDetail.imageUrl} alt="School logo" onError={(event) => { event.currentTarget.style.display = 'none' }} className="h-16 w-16 rounded-xl bg-white object-contain p-1" />}
-          <div className="min-w-0 flex-1 text-center">
+        <header className="relative flex min-h-[96px] items-center justify-center bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 px-24 py-5 text-white">
+          <div className="absolute left-5 top-1/2 flex h-16 w-16 -translate-y-1/2 items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white/10">
+            {schoolLogoUrl && (
+              <img
+                src={schoolLogoUrl}
+                alt={`${schoolDetail?.name ?? 'School'} logo`}
+                onError={(event) => { event.currentTarget.style.display = 'none' }}
+                className="h-full w-full object-contain p-1"
+              />
+            )}
+          </div>
+          <div className="min-w-0 w-full text-center">
             <p className="text-[10px] uppercase tracking-[0.25em] text-cyan-200">{schoolDetail?.address ?? 'School Examination'}</p>
             <h1 className="mt-1 text-xl font-bold tracking-wide">{schoolDetail?.name ?? 'School Name'}</h1>
             <p className="mt-1 text-xs text-blue-100">{schoolDetail?.contactNumber ?? ''}</p>
           </div>
-          <div className="rounded-full border border-white/30 px-3 py-1 text-[10px] font-bold uppercase tracking-wider">Admit Card</div>
+          <div className="absolute right-5 top-1/2 -translate-y-1/2 rounded-full border border-white/30 px-3 py-1 text-[10px] font-bold uppercase tracking-wider">Admit Card</div>
         </header>
 
         <div className="p-6">

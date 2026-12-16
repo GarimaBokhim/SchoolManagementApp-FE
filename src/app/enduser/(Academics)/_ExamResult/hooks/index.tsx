@@ -12,6 +12,7 @@ const ExamResultEndPoints = {
   generateMarkSheet: '/api/Academics/MarkSheet',
   filterExamResultByDate: '/api/Academics/FilterExamResult',
   AttendenceCount: '/api/Student/AttendanceCount',
+  filterAssessments: '/api/Academics/FilterAssessment',
 }
 
 const queryKey = 'ExamResults'
@@ -27,6 +28,7 @@ type ExamResultRequest = {
     thMarksObtaineds: number
     fullMarks: number
   }[]
+  assessmentMarks?: { subjectId: string; assessmentTypeId: string; marksObtained: number }[]
 }
 
 export const useAddExamResult = () => {
@@ -42,7 +44,8 @@ export const useAddExamResult = () => {
           prMarksObtaineds: item.prMarksObtaineds,
           thMarksObtaineds: item.thMarksObtaineds,
           fullMarks: item.fullMarks
-        }))
+        })),
+        assessmentMarks: data.assessmentMarks ?? [],
       }
 
       console.log('Add ExamResult', transformedData)
@@ -62,6 +65,21 @@ export const useAddExamResult = () => {
     },
   })
 }
+
+export type AssessmentOption = { id: string; name: string }
+
+export const useGetAssessmentTypes = () => useQuery({
+  queryKey: ['AssessmentTypes'],
+  queryFn: async (): Promise<AssessmentOption[]> => {
+    const response = await api.get(ExamResultEndPoints.filterAssessments)
+    const payload = response.data
+    const items = Array.isArray(payload) ? payload : payload?.Items ?? payload?.items ?? payload?.data ?? []
+    return items.map((item: any) => ({
+      id: item.id ?? item.assessmentTypeId ?? item.assessmentId ?? '',
+      name: item.name ?? item.assessmentTypeName ?? item.assessmentName ?? item.title ?? '',
+    })).filter((item: AssessmentOption) => item.id && item.name)
+  },
+})
 
 export const useRemoveExamResult = () => {
   const queryClient = useQueryClient()
@@ -103,7 +121,8 @@ export const useEditExamResult = () => {
           prMarksObtaineds: item.prMarksObtaineds,
           thMarksObtaineds: item.thMarksObtaineds,
           fullMarks: item.fullMarks
-        }))
+        })),
+        assessmentMarks: data.assessmentMarks ?? [],
       }
 
       const response = await api.patch(
@@ -135,9 +154,14 @@ export const useGetExamResultById = (ExamResultId: string) => {
         ...raw,
         marksObtained: (raw.marksObtained ?? []).map((item: any) => ({
           subjectId: item.subjectId,
-          practicalMarks: item.practicalMarks ?? item.prMarksObtaineds ?? 0,
-          theoreticalMarks: item.theoreticalMarks ?? item.thMarksObtaineds ?? 0,
+          practicalMarks: item.practicalMarks ?? item.prMarksObtaineds ?? item.practicalMarksObtained ?? 0,
+          theoreticalMarks: item.theoreticalMarks ?? item.thMarksObtaineds ?? item.theoreticalMarksObtained ?? 0,
           fullMarks: item.fullMarks ?? 0,
+        })),
+        assessmentMarks: (raw.assessmentMarks ?? []).map((item: any) => ({
+          subjectId: item.subjectId,
+          assessmentTypeId: item.assessmentTypeId,
+          marksObtained: item.marksObtained ?? 0,
         })),
       }
     },

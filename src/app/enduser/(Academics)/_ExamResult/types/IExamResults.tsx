@@ -10,6 +10,11 @@ export interface IExamResult {
     thMarksObtaineds: number
     fullMarks: number
   }[]
+  assessmentMarks?: {
+    subjectId: string
+    assessmentTypeId: string
+    marksObtained: number
+  }[]
 }
 
 
@@ -24,6 +29,11 @@ export interface IExamUpdateResult {
     practicalMarks: number
     theoreticalMarks: number
     fullMarks: number
+  }[]
+  assessmentMarks: {
+    subjectId: string
+    assessmentTypeId: string
+    marksObtained: number
   }[]
 }
 

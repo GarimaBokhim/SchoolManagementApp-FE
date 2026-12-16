@@ -75,12 +75,13 @@ export default function DatePicker({
   isExpiryDate,
 }: Props) {
   const { isPrimaryBS } = useDate();
+  const watchedValue = form?.watch?.(name);
 
   // ─── Derive initial display value from the existing form value ──────────
   // isPrimaryBS = true  → Nepali (BS) calendar → display BS string
   // isPrimaryBS = false → English (AD) calendar → display AD string
   const getInitialDisplayDate = (): string => {
-    const dateOnly = rawToDateString(form?.getValues?.(name));
+    const dateOnly = rawToDateString(watchedValue);
 
     if (!dateOnly) {
       return isPrimaryBS
@@ -101,8 +102,11 @@ export default function DatePicker({
 
   // Re-sync when form value changes externally (e.g. async StudentData load)
   useEffect(() => {
-    const dateOnly = rawToDateString(form?.getValues?.(name));
-    if (!dateOnly) return;
+    const dateOnly = rawToDateString(watchedValue);
+    if (!dateOnly) {
+      setDisplayDate(isPrimaryBS ? safeAdToBs(todayAD()) || todayAD() : todayAD());
+      return;
+    }
 
     if (isPrimaryBS) {
       if (isBSDate(dateOnly)) {
@@ -119,8 +123,7 @@ export default function DatePicker({
         if (ad) setDisplayDate(ad);
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form?.getValues?.(name), isPrimaryBS]);
+  }, [watchedValue, isPrimaryBS]);
 
   // ─── Handler for English (AD) calendar ──────────────────────────────────
   // Convert AD → BS before storing so backend always gets BS string
@@ -147,6 +150,8 @@ export default function DatePicker({
             name={name}
             label={label}
             required={required}
+            value={watchedValue ? displayDate : ''}
+            defaultBsDate={watchedValue ? displayDate : ''}
             placeholder="मिति छान्नुहोस्"
           />
           {/* Show AD equivalent below for reference */}

@@ -12,7 +12,7 @@ import { ButtonElement } from '@/components/Buttons/ButtonElement'
 import { Toast } from '@/components/Toast/toast'
 import { X } from 'lucide-react'
 import { IExamResult } from '../types/IExamResults'
-import { useAddExamResult } from '../hooks'
+import { AssessmentOption, useAddExamResult, useGetAssessmentTypes } from '../hooks'
 import toast from 'react-hot-toast'
 import useErrorHandler from '@/components/helpers/ErrorHandling'
 import { AppCombobox } from '@/components/Input/ComboBox'
@@ -70,6 +70,7 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
   const addExamResult = useAddExamResult()
   const { handleError, clearError } = useErrorHandler()
   const { data: allClass } = useGetAllClass()
+  const { data: assessmentTypes = [] } = useGetAssessmentTypes()
   const { control } = form
   const marks = useWatch({ control, name: 'marksObtained' })
 
@@ -83,6 +84,8 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<{ [key: number]: string | null }>({})
   const [selectedFullMarks, setSelectedFullMarks] = useState<{ [key: number]: number | undefined }>({})
   const [selectedClassId, setSelectedClassId] = useState<string | undefined>(undefined)
+  const [assessmentMarks, setAssessmentMarks] = useState<IExamResult['assessmentMarks']>([])
+  const [assessmentDrafts, setAssessmentDrafts] = useState<Record<string, string>>({})
 
   const { data: allExam } = useGetAllExams()
   const { data: allStudents } = useGetStudentByClass(selectedClassId || '')
@@ -151,6 +154,8 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
     setSelectedStudentId(null)
     setSelectedSubjectIds({})
     setSelectedFullMarks({})
+    setAssessmentMarks([])
+    setAssessmentDrafts({})
     remove()
     onClose()
   }
@@ -175,7 +180,8 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
           prMarksObtaineds: item.prMarksObtaineds,
           thMarksObtaineds: item.thMarksObtaineds,
           fullMarks: item.fullMarks
-        }))
+        })),
+        assessmentMarks: (assessmentMarks ?? []).filter(mark => data.marksObtained.some(item => item.subjectId === mark.subjectId))
       }
       await toast.promise(addExamResult.mutateAsync(transformedData as any), {
         loading: 'Adding ExamResult...',
@@ -313,6 +319,64 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
                       required
                     />
                   </div>
+
+                  {selectedSubjectIds[index] && (
+                    <div className="md:col-span-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
+                      <div className="mb-3 flex items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Assessment marks</h3>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">Add the assessment components for this subject.</p>
+                        </div>
+                        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+                          <div className="w-full max-w-xs">
+                            <AppCombobox<AssessmentOption>
+                              name={`assessmentType.${field.id}`}
+                              label="Assessment type"
+                              placeholder="Choose assessment…"
+                              dropdownPositionClass="absolute top-full left-0 right-0 mt-1"
+                              options={assessmentTypes.filter(option => !(assessmentMarks ?? []).some(mark => mark.subjectId === selectedSubjectIds[index] && mark.assessmentTypeId === option.id))}
+                              value={assessmentDrafts[field.id] ?? ''}
+                              selected={assessmentTypes.find(option => option.id === assessmentDrafts[field.id]) ?? undefined}
+                              onSelect={option => setAssessmentDrafts(prev => ({ ...prev, [field.id]: option?.id ?? '' }))}
+                              getLabel={option => option.name}
+                              getValue={option => option.id}
+                            />
+                          </div>
+                          <ButtonElement
+                            type="button"
+                            text="Add"
+                            onClick={() => {
+                              const assessmentTypeId = assessmentDrafts[field.id]
+                              const subjectId = selectedSubjectIds[index]
+                              if (!assessmentTypeId || !subjectId) return
+                              setAssessmentMarks(prev => [...(prev ?? []), { subjectId, assessmentTypeId, marksObtained: 0 }])
+                              setAssessmentDrafts(prev => ({ ...prev, [field.id]: '' }))
+                            }}
+                          />
+                        </div>
+                      </div>
+                      {(assessmentMarks ?? []).filter(mark => mark.subjectId === selectedSubjectIds[index]).length === 0 ? (
+                        <p className="rounded-md border border-dashed border-slate-300 px-3 py-3 text-center text-sm text-slate-500 dark:border-zinc-600 dark:text-slate-400">No assessments added yet.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {(assessmentMarks ?? []).map((mark, markIndex) => mark.subjectId === selectedSubjectIds[index] ? (
+                            <div key={`${mark.subjectId}-${mark.assessmentTypeId}`} className="flex items-center gap-3 rounded-md bg-white px-3 py-2 dark:bg-zinc-900">
+                              <span className="min-w-0 flex-1 text-sm font-medium">{assessmentTypes.find(option => option.id === mark.assessmentTypeId)?.name ?? 'Assessment'}</span>
+                              <label className="flex items-center gap-2 text-xs text-slate-500">Marks
+                                <input
+                                  type="number" min="0" step="0.01" value={mark.marksObtained}
+                                  onChange={event => setAssessmentMarks(prev => (prev ?? []).map((item, i) => i === markIndex ? { ...item, marksObtained: Number(event.target.value) } : item))}
+                                  className="w-24 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800 outline-none focus:border-blue-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                                />
+                              </label>
+                              <button type="button" aria-label="Remove assessment" onClick={() => setAssessmentMarks(prev => (prev ?? []).filter((_, i) => i !== markIndex))} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"><X size={16} /></button>
+                            </div>
+                          ) : null)}
+                        </div>
+                      )}
+                      {assessmentTypes.length === 0 && <p className="mt-2 text-xs text-amber-600">Assessment types are unavailable. Please check the assessment list endpoint.</p>}
+                    </div>
+                  )}
 
                   <div className="mt-1">
 

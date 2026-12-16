@@ -97,7 +97,7 @@ import { SubmitHandler, useForm } from 'react-hook-form'
 import Pagination from '@/components/Pagination'
 import React from 'react'
 import { ButtonElement } from '@/components/Buttons/ButtonElement'
-import toast, { Toaster } from 'react-hot-toast'
+import toast from 'react-hot-toast'
 import useErrorHandler from '@/components/helpers/ErrorHandling'
 import { Toast } from '@/components/Toast/toast'
 import { EditButton } from '@/components/Buttons/EditButton'
@@ -220,6 +220,9 @@ const AllStudentForm = () => {
     refetch,
     isLoading,
   } = useFilterStudentByDate(fullQuery)
+  const statsQuery = `?IsPagination=false${params}`
+  const { data: allFilteredStudents, isLoading: isStatsLoading } =
+    useFilterStudentByDate(statsQuery)
 
   const handleCloseEditModal = async () => {
     setShowStudents(false)
@@ -334,7 +337,8 @@ const AllStudentForm = () => {
     setShowProfilePopup(true)
   }
 
-  const getClassName = (classId: string) => {
+  const getClassName = (classId: string, className?: string) => {
+    if (className?.trim()) return className.trim()
     if (!classId) return 'N/A'
     const found = allClasses?.Items?.find((c) => c.id === classId)
     return found?.name || 'N/A'
@@ -354,15 +358,16 @@ const AllStudentForm = () => {
   }, [])
 
   const items = filteredStudent?.Items ?? []
-  const totalStudents = filteredStudent?.TotalItems ?? items.length
-  const maleCount = items.filter((s) => s.genderStatus === 1).length
-  const femaleCount = items.filter((s) => s.genderStatus === 2).length
-  const uniqueClasses = new Set(items.map((s) => s.classId).filter(Boolean))
-    .size
+  const allStatsItems = allFilteredStudents?.Items ?? []
+  const totalStudents = allFilteredStudents?.TotalItems ?? allStatsItems.length
+  const maleCount = allStatsItems.filter((s) => s.genderStatus === 1).length
+  const femaleCount = allStatsItems.filter((s) => s.genderStatus === 2).length
+  const uniqueClasses = new Set(
+    allStatsItems.map((s) => s.classId).filter(Boolean)
+  ).size
 
   return (
     <>
-      <Toaster position="top-right" />
       <div className="p-4 sm:p-6 w-full ">
         <div className="bg-white dark:bg-[#353535] border border-gray-200 rounded-xl shadow-sm overflow-hidden">
           <div className="flex w-full justify-between p-3 px-4 pt-4 items-center">
@@ -427,28 +432,28 @@ const AllStudentForm = () => {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 px-3 sm:px-4 pb-4 pt-1 not-only:">
             <StatCard
               label="Total Students"
-              value={isLoading ? '—' : totalStudents}
+              value={isLoading || isStatsLoading ? '—' : totalStudents}
               icon={<Users size={18} />}
               iconBg="bg-blue-50 dark:bg-blue-900/30"
               iconColor="text-blue-600 dark:text-blue-400"
             />
             <StatCard
               label="Male"
-              value={isLoading ? '—' : maleCount}
+              value={isLoading || isStatsLoading ? '—' : maleCount}
               icon={<UserCheck size={18} />}
               iconBg="bg-emerald-50 dark:bg-emerald-900/30"
               iconColor="text-emerald-600 dark:text-emerald-400"
             />
             <StatCard
               label="Female"
-              value={isLoading ? '—' : femaleCount}
+              value={isLoading || isStatsLoading ? '—' : femaleCount}
               icon={<UserX size={18} />}
               iconBg="bg-pink-50 dark:bg-pink-900/30"
               iconColor="text-pink-500 dark:text-pink-400"
             />
             <StatCard
               label="Classes"
-              value={isLoading ? '—' : uniqueClasses}
+              value={isLoading || isStatsLoading ? '—' : uniqueClasses}
               icon={<BookOpen size={18} />}
               iconBg="bg-amber-50 dark:bg-amber-900/30"
               iconColor="text-amber-600 dark:text-amber-400"
@@ -626,7 +631,7 @@ const AllStudentForm = () => {
                           {student.email || 'N/A'}
                         </td>
                         <td className="px-1 py-2 sm:px-4 sm:py-3 truncate hidden lg:table-cell align-middle">
-                          {getClassName(student.classId)}
+                          {getClassName(student.classId, student.className)}
                         </td>
                         <td
                           className="px-1 py-2 sm:px-4 sm:py-3 truncate hidden xl:table-cell align-middle"

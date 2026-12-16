@@ -17,7 +17,7 @@ import {
   useGetVDCByDistrict,
 } from "@/components/common/hooks";
 import { useGetAllParents } from "../../_Parent/hooks";
-import { useGetAllClass } from "@/app/enduser/(Academics)/Class/hooks";
+import { useGetAllClass, useGetClassById } from "@/app/enduser/(Academics)/Class/hooks";
 import { useFilterFeeCategoryByDate } from "@/app/enduser/schoolFee/_FeeCategory/hooks";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || ''
@@ -100,7 +100,7 @@ const EditStudentForm = ({ form, onClose, studentId }: Props) => {
   const { handleError, clearError } = useErrorHandler();
   const { data: allProvince } = useGetAllProvince();
   const { data: StudentData } = useGetStudentById(studentId);
-  const { data: allClass } = useGetAllClass();
+  const { data: allClass } = useGetAllClass('?IsPagination=false');
 
   const { data: allFeeCategories } = useFilterFeeCategoryByDate(
     '?startDate=2080-01-01&endDate=2090-01-01&IsPagination=false'
@@ -112,6 +112,7 @@ const EditStudentForm = ({ form, onClose, studentId }: Props) => {
   const [selectedParentId, setSelectedParentId] = useState<string | null>(null);
   const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
   const [selectedFeeCategoryId, setSelectedFeeCategoryId] = useState<string | null>(null);
+  const { data: selectedClassDetail } = useGetClassById(selectedClassId ?? '');
 
   // Fetch ALL parents (no pagination) so mapping works reliably
   const { data: allParents } = useGetAllParents('?IsPagination=false');
@@ -584,7 +585,11 @@ const EditStudentForm = ({ form, onClose, studentId }: Props) => {
                   form={form}
                   required
                   options={allClass?.Items}
-                  selected={allClass?.Items?.find((g) => g.id === selectedClassId) || null}
+                  selected={
+                    allClass?.Items?.find(
+                      (g) => String(g.id) === String(selectedClassId)
+                    ) ?? selectedClassDetail ?? null
+                  }
                   onSelect={(group) => {
                     console.log('[EditStudentForm] Class selected:', group);
                     setSelectedClassId(group?.id ?? null);

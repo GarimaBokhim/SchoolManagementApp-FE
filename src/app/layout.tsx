@@ -6,7 +6,6 @@ import { PermissionProvider } from "@/context/auth/PermissionContext";
 import { ThemeProvider } from "@/context/Theme/ThemeContext";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { DateProvider } from "@/context/auth/PrimaryDateContext";
-import { ToasterProvider } from "@/components/Toast/ToasterProvider";
 import { Toaster } from "react-hot-toast";
 import { ServiceWorkerRegister } from "@/components/Pwa/ServiceWorkerRegister";
 
@@ -48,7 +47,6 @@ export default function RootLayout({
                 <main>
                   <SidebarProvider>
                     <ServiceWorkerRegister />
-                    <ToasterProvider />
                     {children}
                     <Toaster
                       position="top-right"
