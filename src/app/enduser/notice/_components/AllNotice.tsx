@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { INotice, IFilterNotice } from "../types/INotice";
 import { SubmitHandler, useForm } from "react-hook-form";
 import Pagination from "@/components/Pagination";
@@ -12,6 +12,7 @@ import { Toast } from "@/components/Toast/toast";
 import {
   EyeIcon,
   Filter,
+  MoreVertical,
   Pencil,
   Plus,
   RotateCcw,
@@ -30,9 +31,94 @@ import { AppCombobox } from "@/components/Input/ComboBox";
 import { usePermissions } from "@/context/auth/PermissionContext";
 import useMenuPermissionData from "@/app/SuperAdmin/navigation/hooks/useMenuPermissionData";
 import AddNotice from "../pages/Add";
-import { EditButton } from "@/components/Buttons/EditButton";
 import GenerateNotice from "./GenerateNotice";
 import EditNotice from "../pages/Edit";
+
+const NoticeActionMenu = ({ children }: { children: React.ReactNode }) => {
+  const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const calculatePosition = useCallback(() => {
+    if (!buttonRef.current) return;
+
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuHeight = 124;
+    const menuWidth = 210;
+    const openUpward = window.innerHeight - rect.bottom < menuHeight + 8;
+
+    setMenuStyle({
+      position: "fixed",
+      right: window.innerWidth - rect.right,
+      top: openUpward ? rect.top - menuHeight - 4 : rect.bottom + 4,
+      width: menuWidth,
+      zIndex: 9999,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    const updatePosition = () => calculatePosition();
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [open, calculatePosition]);
+
+  return (
+    <div className="flex justify-center">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label="Notice actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) calculatePosition();
+          setOpen((previous) => !previous);
+        }}
+        className="rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+        title="Actions"
+      >
+        <MoreVertical size={18} className="text-gray-600 dark:text-gray-300" />
+      </button>
+
+      <div
+        ref={menuRef}
+        role="menu"
+        style={menuStyle}
+        className={`${open ? "" : "hidden"} rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800`}
+        onClick={() => setOpen(false)}
+      >
+        {children}
+      </div>
+    </div>
+  );
+};
 
 const AllNoticeForm = () => {
   const [paginationParams, setPaginationParams] = useState({
@@ -95,37 +181,35 @@ const AllNoticeForm = () => {
 
   const buttonElement = (notice: INotice) => {
     return (
-      <div className="flex items-center justify-end gap-2">
-        {/* View */}
-        <ButtonElement
+      <NoticeActionMenu>
+        <button
           type="button"
-          icon={<EyeIcon size={16} />}
-          text=""
+          role="menuitem"
           onClick={() => {
             setSelectedNotice(notice);
             setViewNotice(true);
           }}
-          className="!bg-blue-500 hover:!bg-blue-600"
-        />
-
-        {/* Edit */}
-        <ButtonElement
+          className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+        >
+          <EyeIcon size={14} /> View
+        </button>
+        <button
           type="button"
-          icon={<Pencil size={16} />}
-          text=""
+          role="menuitem"
           onClick={() => handleEdit(notice)}
-          className="!bg-yellow-500 hover:!bg-yellow-600"
-        />
-
-        {/* Delete */}
-        <ButtonElement
+          className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+        >
+          <Pencil size={14} /> Edit
+        </button>
+        <button
           type="button"
-          icon={<Trash2 size={16} />}
-          text=""
+          role="menuitem"
           onClick={() => handleDelete(notice)}
-          className="!bg-red-500 hover:!bg-red-600"
-        />
-      </div>
+          className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-gray-100 dark:text-red-400 dark:hover:bg-gray-700"
+        >
+          <Trash2 size={14} /> Delete
+        </button>
+      </NoticeActionMenu>
     );
   };
 
@@ -408,7 +492,7 @@ const AllNoticeForm = () => {
                             </div>
                           </td>
                           <td className="px-6 py-2 text-right">
-                            <EditButton button={buttonElement(notice)} />
+                            {buttonElement(notice)}
                           </td>
                         </tr>
                       )

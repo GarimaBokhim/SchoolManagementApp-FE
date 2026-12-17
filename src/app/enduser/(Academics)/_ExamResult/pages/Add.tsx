@@ -27,16 +27,11 @@ const AddExamResult = ({ visible, onClose }: Props) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start md:items-center justify-center 
-             bg-black/40 backdrop-blur-sm ml-12 md:ml-64 sm:ml-16 xs:ml-0"
+      className="fixed inset-0 z-[100] ml-12 flex items-start justify-center overflow-y-auto bg-black/40 p-3 backdrop-blur-sm sm:ml-16 sm:p-5 md:ml-64 md:items-center"
     >
       <div
-        className="bg-[#FBFBFB] dark:bg-[#27272a] 
-               w-full max-w-[95vw] md:max-w-[85vw] lg:max-w-[75vw] xl:max-w-[70vw]
-               max-h-[95vh] md:max-h-[92vh] h-full 
-               rounded-lg overflow-auto p-6 md:p-8 shadow-lg"
+        className="my-auto max-h-[94vh] w-full max-w-[min(96vw,1400px)] overflow-y-auto rounded-xl bg-[#FBFBFB] p-5 shadow-2xl dark:bg-[#27272a] sm:p-7"
       >
-        <button className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl"></button>
         <AddExamResultForm form={form} onClose={handleOnClose} />
       </div>
     </div>

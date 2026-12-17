@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   IIssuedCertificate,
   IFilterIssuedCertificateByDate,
@@ -12,8 +12,7 @@ import { ButtonElement } from '@/components/Buttons/ButtonElement'
 import toast, { Toaster } from 'react-hot-toast'
 import useErrorHandler from '@/components/helpers/ErrorHandling'
 import { Toast } from '@/components/Toast/toast'
-import { EditButton } from '@/components/Buttons/EditButton'
-import { Edit, Filter, Plus, Printer, RotateCcw, Trash } from 'lucide-react'
+import { Edit, Filter, MoreVertical, Plus, Printer, RotateCcw, Trash } from 'lucide-react'
 import EditIssuedCertificate from '../pages/Edit'
 import DateRangeFilter, {
   DateRangeFilterRef,
@@ -26,12 +25,150 @@ import { AppCombobox } from '@/components/Input/ComboBox'
 import { usePermissions } from '@/context/auth/PermissionContext'
 import useMenuPermissionData from '@/app/SuperAdmin/navigation/hooks/useMenuPermissionData'
 import AddIssuedCertificate from '../pages/Add'
-import DeleteButton from '@/components/Buttons/DeleteButton'
+import DeleteComponents from '@/components/DeleteComponent/DeleteComponents'
 import { useGetAllTemplate } from '../../CertificateTemplate/hooks'
 import { useGetAllStudents } from '@/app/enduser/(StudentManagement)/Student/hooks'
 import CollegeCertificate from './CollegeCertificate'
 import SchoolCertificate from './SchoolCertificate'
 import BlankCertificateForm from './Blankcertificate'
+
+interface IssuedCertificateActionMenuProps {
+  certificate: IIssuedCertificate
+  canEdit: boolean
+  canDelete: boolean
+  onEdit: (certificate: IIssuedCertificate) => void
+  onDelete: (certificate: IIssuedCertificate) => void
+  onPrint: (certificate: IIssuedCertificate) => void
+}
+
+const IssuedCertificateActionMenu = ({
+  certificate,
+  canEdit,
+  canDelete,
+  onEdit,
+  onDelete,
+  onPrint,
+}: IssuedCertificateActionMenuProps) => {
+  const [open, setOpen] = useState(false)
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const calculatePosition = useCallback(() => {
+    if (!buttonRef.current) return
+
+    const rect = buttonRef.current.getBoundingClientRect()
+    const menuHeight = 132
+    const menuWidth = 210
+    const openUpward = window.innerHeight - rect.bottom < menuHeight + 8
+
+    setMenuStyle({
+      position: 'fixed',
+      right: window.innerWidth - rect.right,
+      top: openUpward ? rect.top - menuHeight - 4 : rect.bottom + 4,
+      width: menuWidth,
+      zIndex: 9999,
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false)
+      }
+    }
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+
+    const updatePosition = () => calculatePosition()
+    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('keydown', handleEscape)
+    window.addEventListener('scroll', updatePosition, true)
+    window.addEventListener('resize', updatePosition)
+
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('keydown', handleEscape)
+      window.removeEventListener('scroll', updatePosition, true)
+      window.removeEventListener('resize', updatePosition)
+    }
+  }, [open, calculatePosition])
+
+  const runAction = (action: () => void) => {
+    action()
+    setOpen(false)
+  }
+
+  return (
+    <div className="flex justify-center">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label="Issued certificate actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) calculatePosition()
+          setOpen((previous) => !previous)
+        }}
+        className="rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+        title="Actions"
+      >
+        <MoreVertical size={18} className="text-gray-600 dark:text-gray-300" />
+      </button>
+
+      {open && (
+        <div
+          ref={menuRef}
+          role="menu"
+          style={menuStyle}
+          className="rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+        >
+          {canEdit && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!certificate.id}
+              onClick={() => runAction(() => onEdit(certificate))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+            >
+              <Edit size={14} /> Edit
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!certificate.id}
+              onClick={() => runAction(() => onDelete(certificate))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-red-400 dark:hover:bg-gray-700"
+            >
+              <Trash size={14} /> Delete
+            </button>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => runAction(() => onPrint(certificate))}
+            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <Printer size={14} /> Print certificate
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 type Props = {
   onDataFromChild?: (startDate: string | null, endDate: string | null) => void
 }
@@ -56,20 +193,6 @@ const AllIssuedCertificateForm = ({ onDataFromChild }: Props) => {
   const { canEdit, canDelete, canAdd } = useMenuPermissionData(menuStatus)
   const [selectedId, setSelectedId] = useState<string>('')
   const { data: allStudent } = useGetAllStudents()
-  const buttonElement = (id: string) => {
-    return (
-      <ButtonElement
-        icon={<Edit size={14} />}
-        type="button"
-        text=""
-        onClick={() => {
-          setShowIssuedCertificate(true)
-          setSelectedId(id)
-        }}
-        className="!text-xs font-bold !bg-teal-500"
-      />
-    )
-  }
   const query = `?pageSize=${paginationParams.pageSize}&pageIndex=${paginationParams.pageIndex}&IsPagination=${paginationParams.isPagination}`
   const [params, setParams] = useState('')
   const handleSubmit = useForm<SearchParam>({
@@ -99,6 +222,8 @@ const AllIssuedCertificateForm = ({ onDataFromChild }: Props) => {
     null
   )
   const [templateId, setTemplateId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] =
+    useState<IIssuedCertificate | null>(null)
   useEffect(() => {
     if (onDataFromChild) onDataFromChild(start, end)
   }, [start, end, onDataFromChild])
@@ -156,10 +281,10 @@ const AllIssuedCertificateForm = ({ onDataFromChild }: Props) => {
   const handleDelete = async (id: string) => {
     try {
       await deleteIssuedCertificate.mutateAsync(id)
-      toast.success('User deleted successfully!')
+      toast.success('Issued certificate deleted successfully!')
       refetch()
     } catch {
-      toast.error('Error deleting user.')
+      toast.error('Error deleting issued certificate.')
     }
   }
 
@@ -198,6 +323,14 @@ const AllIssuedCertificateForm = ({ onDataFromChild }: Props) => {
                     className="!text-md !font-bold"
                   />
                 )}
+                <DeleteComponents
+                  visible={Boolean(deleteTarget)}
+                  id={deleteTarget?.id ?? ''}
+                  title="Delete Issued Certificate"
+                  description="Are you sure you want to delete this Issued Certificate?"
+                  onClose={() => setDeleteTarget(null)}
+                  onConfirm={handleDelete}
+                />
               </div>
             </div>
             {openFilter && (
@@ -310,50 +443,22 @@ const AllIssuedCertificateForm = ({ onDataFromChild }: Props) => {
                           </td>
                           <td className="py-3 px-4">{`${IssuedCertificate.issuedDate}`}</td>
                           <td className="py-3 px-4">
-                            <div className="flex justify-center gap-2">
-                              {canDelete && (
-                                <DeleteButton
-                                  onConfirm={() =>
-                                    handleDelete(
-                                      IssuedCertificate.id
-                                        ? IssuedCertificate.id
-                                        : ''
-                                    )
-                                  }
-                                  headerText={<Trash />}
-                                  content="Are you sure you want to delete this IssuedCertificate?"
-                                />
-                              )}
-                              {canEdit && (
-                                <EditButton
-                                  button={buttonElement(
-                                    IssuedCertificate.id ?? ''
-                                  )}
-                                />
-                              )}
-                              <EditButton
-                                button={
-                                  <ButtonElement
-                                    icon={<Printer size={14} />}
-                                    text=""
-                                    type="button"
-                                    onClick={() => {
-                                      setShowStudentPrint(true)
-                                      setTemplateId(
-                                        IssuedCertificate.templateId
-                                      )
-                                      setSelectedExamId(
-                                        IssuedCertificate?.examId
-                                      )
-                                      setSelectedStudent(
-                                        IssuedCertificate.studentId
-                                      )
-                                    }}
-                                    className="!text-xs"
-                                  />
-                                }
-                              />
-                            </div>
+                            <IssuedCertificateActionMenu
+                              certificate={IssuedCertificate}
+                              canEdit={canEdit}
+                              canDelete={canDelete}
+                              onEdit={(selectedCertificate) => {
+                                setSelectedId(selectedCertificate.id ?? '')
+                                setShowIssuedCertificate(true)
+                              }}
+                              onDelete={setDeleteTarget}
+                              onPrint={(selectedCertificate) => {
+                                setShowStudentPrint(true)
+                                setTemplateId(selectedCertificate.templateId)
+                                setSelectedExamId(selectedCertificate.examId)
+                                setSelectedStudent(selectedCertificate.studentId)
+                              }}
+                            />
                           </td>
                         </tr>
                       )

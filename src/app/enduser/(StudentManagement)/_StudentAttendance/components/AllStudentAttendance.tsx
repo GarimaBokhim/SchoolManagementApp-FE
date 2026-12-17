@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { IFilterStudentAttendanceByDate } from "../types/IStudentAttendance";
 import { SubmitHandler, useForm } from "react-hook-form";
 import Pagination from "@/components/Pagination";
@@ -8,7 +8,7 @@ import { ButtonElement } from "@/components/Buttons/ButtonElement";
 import toast, { Toaster } from "react-hot-toast";
 import useErrorHandler from "@/components/helpers/ErrorHandling";
 import { Toast } from "@/components/Toast/toast";
-import { Eye, Filter, Plus, RotateCcw } from "lucide-react";
+import { Eye, Filter, MoreVertical, Plus, RotateCcw } from "lucide-react";
 import DateRangeFilter, {
   DateRangeFilterRef,
 } from "@/components/DateFilter/FilterComponent";
@@ -21,6 +21,100 @@ import { useGetAllAcademicTeams } from "@/app/enduser/(Staff)/AcademicStaff/hook
 import MonthlyAttendanceSheet from "./StudentAttendanceDetail";
 import { IClass } from "@/app/enduser/(Academics)/Class/types/IClass";
 import { useFilterClassByDate } from "@/app/enduser/(Academics)/Class/hooks";
+
+interface AttendanceActionMenuProps {
+  className: string
+  children: React.ReactNode
+}
+
+const AttendanceActionMenu = ({
+  className,
+  children,
+}: AttendanceActionMenuProps) => {
+  const [open, setOpen] = useState(false)
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const calculatePosition = useCallback(() => {
+    if (!buttonRef.current) return
+
+    const rect = buttonRef.current.getBoundingClientRect()
+    const menuHeight = 48
+    const menuWidth = 210
+    const openUpward = window.innerHeight - rect.bottom < menuHeight + 8
+
+    setMenuStyle({
+      position: "fixed",
+      right: window.innerWidth - rect.right,
+      top: openUpward ? rect.top - menuHeight - 4 : rect.bottom + 4,
+      width: menuWidth,
+      zIndex: 9999,
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false)
+      }
+    }
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false)
+    }
+
+    const updatePosition = () => calculatePosition()
+    document.addEventListener("mousedown", handleOutsideClick)
+    document.addEventListener("keydown", handleEscape)
+    window.addEventListener("scroll", updatePosition, true)
+    window.addEventListener("resize", updatePosition)
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick)
+      document.removeEventListener("keydown", handleEscape)
+      window.removeEventListener("scroll", updatePosition, true)
+      window.removeEventListener("resize", updatePosition)
+    }
+  }, [open, calculatePosition])
+
+  return (
+    <div className="flex justify-center">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={`Actions for ${className}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) calculatePosition()
+          setOpen((previous) => !previous)
+        }}
+        className="rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+        title="Actions"
+      >
+        <MoreVertical size={18} className="text-gray-600 dark:text-gray-300" />
+      </button>
+
+      <div
+        ref={menuRef}
+        role="menu"
+        style={menuStyle}
+        className={`${open ? "" : "hidden"} rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800`}
+        onClick={() => setOpen(false)}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
 
 const AllStudentAttendanceForm = () => {
   const [paginationParams, setPaginationParams] = useState({
@@ -222,7 +316,7 @@ const AllStudentAttendanceForm = () => {
                 <tr className="bg-gray-50 dark:text-white text-gray-700 dark:bg-[#80878c] uppercase text-sm font-semibold border-b border-gray-200">
                   <th className="px-4 py-3 text-left w-[60px]">S.N</th>
                   <th className="px-4 py-3 text-center">Class Name</th>
-                  <th className="px-4 py-3 text-center w-[180px]">Actions</th>
+                  <th className="px-4 py-3 text-center w-[100px]">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -241,17 +335,21 @@ const AllStudentAttendanceForm = () => {
                       <td className="py-3 px-4 text-center">{getSerialNumber(index)}</td>
                       <td className="py-3 px-4 text-center">{Class.name}</td>
                       <td className="py-1 px-4">
-                        <div className="flex justify-center">
-                          <ButtonElement
-                            text=""
-                            icon={<Eye size={14} />}
-                            className="!bg-emerald-600 hover:!bg-emerald-700 transition-all duration-150"
+                        <AttendanceActionMenu
+                          className={Class.name ?? "class"}
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
                             onClick={() => {
                               setSelectedClassId(Class?.id ?? "");
                               setViewModal(true);
                             }}
-                          />
-                        </div>
+                            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+                          >
+                            <Eye size={14} /> View attendance
+                          </button>
+                        </AttendanceActionMenu>
                       </td>
                     </tr>
                   ))

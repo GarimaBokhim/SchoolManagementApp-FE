@@ -1,7 +1,7 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { Filter, Plus, RotateCcw, Edit, Trash } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Filter, Plus, RotateCcw, Edit, Trash, MoreVertical } from 'lucide-react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import Pagination from '@/components/Pagination'
 import { ButtonElement } from '@/components/Buttons/ButtonElement'
@@ -16,8 +16,8 @@ import { Activity, IFilterActivityByDate } from '../types/IActivities'
 import useErrorHandler from '@/components/helpers/ErrorHandling'
 import { Toast } from '@/components/Toast/toast'
 import AddActivityModal from './AddActivitiesModel'
-import DeleteButton from '@/components/Buttons/DeleteButton'
 import EditActivityModal from './EditActivityModel'
+import DeleteComponents from '@/components/DeleteComponent/DeleteComponents'
 
 const ACTIVITY_CATEGORY_LABELS: Record<number, string> = {
   0: 'Sports',
@@ -28,6 +28,92 @@ const ACTIVITY_CATEGORY_LABELS: Record<number, string> = {
   5: 'Technical',
   6: 'Social Services',
   7: 'Vocational',
+}
+
+const ActivityActionMenu = ({ children }: { children: React.ReactNode }) => {
+  const [open, setOpen] = useState(false)
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const calculatePosition = useCallback(() => {
+    if (!buttonRef.current) return
+
+    const rect = buttonRef.current.getBoundingClientRect()
+    const menuHeight = 88
+    const menuWidth = 210
+    const openUpward = window.innerHeight - rect.bottom < menuHeight + 8
+
+    setMenuStyle({
+      position: 'fixed',
+      right: window.innerWidth - rect.right,
+      top: openUpward ? rect.top - menuHeight - 4 : rect.bottom + 4,
+      width: menuWidth,
+      zIndex: 9999,
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false)
+      }
+    }
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+
+    const updatePosition = () => calculatePosition()
+    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('keydown', handleEscape)
+    window.addEventListener('scroll', updatePosition, true)
+    window.addEventListener('resize', updatePosition)
+
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('keydown', handleEscape)
+      window.removeEventListener('scroll', updatePosition, true)
+      window.removeEventListener('resize', updatePosition)
+    }
+  }, [open, calculatePosition])
+
+  return (
+    <div className="flex justify-center">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label="Activity actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) calculatePosition()
+          setOpen((previous) => !previous)
+        }}
+        className="rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+        title="Actions"
+      >
+        <MoreVertical size={18} className="text-gray-600 dark:text-gray-300" />
+      </button>
+
+      <div
+        ref={menuRef}
+        role="menu"
+        style={menuStyle}
+        className={`${open ? '' : 'hidden'} rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800`}
+        onClick={() => setOpen(false)}
+      >
+        {children}
+      </div>
+    </div>
+  )
 }
 
 const AllActivityForm = () => {
@@ -55,6 +141,7 @@ const AllActivityForm = () => {
   const [addModal, setAddModal] = useState(false)
   const [editModal, setEditModal] = useState(false)
   const [selectedActivityId, setSelectedActivityId] = useState<string>('')
+  const [deleteTarget, setDeleteTarget] = useState<Activity | null>(null)
   const [params, setParams] = useState('')
   const formRef = useRef<DateRangeFilterRef>(null)
   const { handleError, clearError } = useErrorHandler()
@@ -249,24 +336,24 @@ const AllActivityForm = () => {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-center">
-                          <div className="flex justify-center items-center gap-2">
-                            {/* {canEdit && ( */}
-                            <ButtonElement
+                          <ActivityActionMenu>
+                            <button
                               type="button"
-                              text=""
-                              icon={<Edit size={14} />}
+                              role="menuitem"
                               onClick={() => handleEditClick(activity.id)}
-                              className="!text-xs !font-bold !bg-teal-500 hover:!bg-teal-600"
-                            />
-                            {/* )} */}
-                            {/* {canDelete && ( */}
-                            <DeleteButton
-                              onConfirm={() => handleDelete(activity.id ?? '')}
-                              headerText={<Trash size={14} />}
-                              content="Are you sure you want to delete this activity?"
-                            />
-                            {/* )} */}
-                          </div>
+                              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+                            >
+                              <Edit size={14} /> Edit
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => setDeleteTarget(activity)}
+                              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-gray-100 dark:text-red-400 dark:hover:bg-gray-700"
+                            >
+                              <Trash size={14} /> Delete
+                            </button>
+                          </ActivityActionMenu>
                         </td>
                       </tr>
                     )
@@ -327,6 +414,15 @@ const AllActivityForm = () => {
           setSelectedActivityId('')
           refetch()
         }}
+      />
+
+      <DeleteComponents
+        visible={Boolean(deleteTarget)}
+        id={deleteTarget?.id ?? ''}
+        title="Delete Activity"
+        description={`Are you sure you want to delete ${deleteTarget?.name ?? 'this activity'}?`}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
       />
     </>
   )

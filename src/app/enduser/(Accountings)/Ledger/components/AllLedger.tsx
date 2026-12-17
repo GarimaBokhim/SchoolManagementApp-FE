@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ILedgers, IFilterLedgerByDate } from "../types/ILedgers";
 import { SubmitHandler, useForm } from "react-hook-form";
 import Pagination from "@/components/Pagination";
@@ -8,7 +8,7 @@ import { ButtonElement } from "@/components/Buttons/ButtonElement";
 import toast from "react-hot-toast";
 import useErrorHandler from "@/components/helpers/ErrorHandling";
 import { Toast } from "@/components/Toast/toast";
-import { Edit, Filter, Plus, RotateCcw, Trash } from "lucide-react";
+import { Edit, Filter, MoreVertical, Plus, RotateCcw, Trash } from "lucide-react";
 import DateRangeFilter, {
   DateRangeFilterRef,
 } from "@/components/DateFilter/FilterComponent";
@@ -16,9 +16,135 @@ import { useFilterLedgersByDate, useRemoveLedger } from "../hooks";
 import AddLedger from "../pages/Add";
 import useMenuPermissionData from "@/app/SuperAdmin/navigation/hooks/useMenuPermissionData";
 import { usePermissions } from "@/context/auth/PermissionContext";
-import DeleteButton from "@/components/Buttons/DeleteButton";
-import { EditButton } from "@/components/Buttons/EditButton";
+import DeleteComponents from "@/components/DeleteComponent/DeleteComponents";
 import EditLedger from "../pages/Edit";
+
+interface LedgerActionMenuProps {
+  ledger: ILedgers;
+  canEdit: boolean;
+  canDelete: boolean;
+  onEdit: (ledger: ILedgers) => void;
+  onDelete: (ledger: ILedgers) => void;
+}
+
+const LedgerActionMenu = ({
+  ledger,
+  canEdit,
+  canDelete,
+  onEdit,
+  onDelete,
+}: LedgerActionMenuProps) => {
+  const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const calculatePosition = useCallback(() => {
+    if (!buttonRef.current) return;
+
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuHeight = 88;
+    const menuWidth = 210;
+    const openUpward = window.innerHeight - rect.bottom < menuHeight + 8;
+
+    setMenuStyle({
+      position: "fixed",
+      right: window.innerWidth - rect.right,
+      top: openUpward ? rect.top - menuHeight - 4 : rect.bottom + 4,
+      width: menuWidth,
+      zIndex: 9999,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    const updatePosition = () => calculatePosition();
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [open, calculatePosition]);
+
+  const runAction = (action: () => void) => {
+    action();
+    setOpen(false);
+  };
+
+  return (
+    <div className="flex justify-center">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={`Actions for ${ledger.name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) calculatePosition();
+          setOpen((previous) => !previous);
+        }}
+        className="rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+        title="Actions"
+      >
+        <MoreVertical size={18} className="text-gray-600 dark:text-gray-300" />
+      </button>
+
+      {open && (
+        <div
+          ref={menuRef}
+          role="menu"
+          style={menuStyle}
+          className="rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+        >
+          {canEdit && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!ledger.id}
+              onClick={() => runAction(() => onEdit(ledger))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+            >
+              <Edit size={14} /> Edit
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!ledger.id}
+              onClick={() => runAction(() => onDelete(ledger))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-red-400 dark:hover:bg-gray-700"
+            >
+              <Trash size={14} /> Delete
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const AllLedgerForm = () => {
   const [paginationParams, setPaginationParams] = useState({
@@ -54,20 +180,7 @@ const AllLedgerForm = () => {
   const fullQuery = query + (params || "");
   const [selectedId, setSelectedId] = useState<string>("");
   const [showLedger, setShowLedger] = useState<boolean>(false);
-  const buttonElement = (id: string) => {
-    return (
-      <ButtonElement
-        icon={<Edit size={14} />}
-        type="button"
-        text=""
-        onClick={() => {
-          setShowLedger(true);
-          setSelectedId(id);
-        }}
-        className="!text-xs font-bold !bg-teal-500"
-      />
-    );
-  };
+  const [deleteTarget, setDeleteTarget] = useState<ILedgers | null>(null);
   const handleSubmit = useForm<SearchParam>({
     defaultValues: {},
   });
@@ -122,10 +235,10 @@ const AllLedgerForm = () => {
   const handleDelete = async (id: string) => {
     try {
       await deleteLedger.mutateAsync(id);
-      toast.success("User deleted successfully!");
+      toast.success("Ledger deleted successfully!");
       refetch();
     } catch {
-      toast.error("Error deleting user.");
+      toast.error("Error deleting ledger.");
     }
   };
   const refForInput = useRef<HTMLInputElement>(null);
@@ -232,22 +345,16 @@ const AllLedgerForm = () => {
                         <td className="py-3 px-4">{Ledger.name}</td>
                         <td className="py-3 px-4">{Ledger.balance}</td>
                         <td className="py-3 px-4">
-                          <div className="flex justify-center gap-2">
-                            {canDelete && (
-                              <DeleteButton
-                                onConfirm={() =>
-                                  handleDelete(Ledger.id ? Ledger.id : "")
-                                }
-                                headerText={<Trash />}
-                                content="Are you sure you want to delete this Ledger?"
-                              />
-                            )}
-                            {canEdit && (
-                              <EditButton
-                                button={buttonElement(Ledger.id ?? "")}
-                              />
-                            )}
-                          </div>
+                          <LedgerActionMenu
+                            ledger={Ledger}
+                            canEdit={canEdit}
+                            canDelete={canDelete}
+                            onEdit={(selectedLedger) => {
+                              setSelectedId(selectedLedger.id ?? "");
+                              setShowLedger(true);
+                            }}
+                            onDelete={setDeleteTarget}
+                          />
                         </td>
                       </tr>
                     )
@@ -274,6 +381,14 @@ const AllLedgerForm = () => {
               onClose={() => setShowLedger(false)}
             />
           )}
+          <DeleteComponents
+            visible={Boolean(deleteTarget)}
+            id={deleteTarget?.id ?? ""}
+            title="Delete Ledger"
+            description="Are you sure you want to delete this Ledger?"
+            onClose={() => setDeleteTarget(null)}
+            onConfirm={handleDelete}
+          />
           {filteredLedger?.Items && filteredLedger?.Items.length > 0 && (
             <div className="my-2">
               <Pagination

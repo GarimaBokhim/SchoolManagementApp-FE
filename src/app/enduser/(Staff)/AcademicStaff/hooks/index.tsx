@@ -13,7 +13,7 @@ import {
 const AcademicTeamEndPoints = {
   getAllAcademicTeams: '/api/StaffControllers/all-AcademicTeam',
   createAcademicTeams: '/api/StaffControllers/AddAcademicTeam',
-  removeAcademicTeams: '/api/StaffControllers/DeleteAcademicTeams',
+  removeAcademicTeams: '/api/StaffControllers/DeleteAcademicTeam',
   updateAcademicTeams: '/api/StaffControllers/UpdateAcademicTeam',
   getAcademicTeamsById: '/api/StaffControllers/AcademicTeam',
   filterAcademicTeamByDate: '/api/StaffControllers/FilterAcademicTeam',
@@ -83,7 +83,7 @@ export const useRemoveAcademicTeam = () => {
         throw new Error('Id is required to remove a AcademicTeam')
       }
       const response = await api.delete(
-        `${AcademicTeamEndPoints.removeAcademicTeams}/${Id}`
+        `${AcademicTeamEndPoints.removeAcademicTeams}/${encodeURIComponent(Id)}`
       )
       return response.data
     },

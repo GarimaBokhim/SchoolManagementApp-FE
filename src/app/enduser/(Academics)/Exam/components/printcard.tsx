@@ -15,12 +15,25 @@ import { useGetSubjectByClassId } from '../../Subject/hooks'
 
 type Props = {
   ExamId: string
+  isOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+  showTrigger?: boolean
 }
 
-const PrintAdmitCardsPage = ({ ExamId }: Props) => {
+const PrintAdmitCardsPage = ({
+  ExamId,
+  isOpen: controlledIsOpen,
+  onOpenChange,
+  showTrigger = true,
+}: Props) => {
   const printRef = useRef<HTMLDivElement>(null)
   const [selectedStudents, setSelectedStudents] = useState<string[]>([])
-  const [isOpen, setIsOpen] = useState(false)
+  const [internalIsOpen, setInternalIsOpen] = useState(false)
+  const isOpen = controlledIsOpen ?? internalIsOpen
+  const setIsOpen = (open: boolean) => {
+    setInternalIsOpen(open)
+    onOpenChange?.(open)
+  }
   const [showPrintPreview, setShowPrintPreview] = useState(false)
 
   const { data: exam, isLoading: isExamLoading } = useGetExamById(ExamId)
@@ -168,13 +181,15 @@ const PrintAdmitCardsPage = ({ ExamId }: Props) => {
     <>
       <Toaster position="top-right" />
 
-      <ButtonElement
-        type="button"
-        text={isExamLoading || areStudentsLoading ? 'Loading' : ''}
-        icon={<Printer size={16} />}
-        onClick={handleOpen}
-        disabled={isExamLoading || areStudentsLoading || !exam?.classId}
-      />
+      {showTrigger && (
+        <ButtonElement
+          type="button"
+          text={isExamLoading || areStudentsLoading ? 'Loading' : ''}
+          icon={<Printer size={16} />}
+          onClick={handleOpen}
+          disabled={isExamLoading || areStudentsLoading || !exam?.classId}
+        />
+      )}
 
       {isOpen && exam && students?.Items && (
         <div className="fixed inset-0 ml-12 md:ml-64 sm:ml-16 xs:ml-0 bg-black/40 flex items-center justify-center z-50 p-4">

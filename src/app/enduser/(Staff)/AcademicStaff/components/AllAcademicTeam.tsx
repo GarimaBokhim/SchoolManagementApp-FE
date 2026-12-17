@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   IAcademicTeam,
   IFilterAcademicTeamByDate,
@@ -8,7 +8,7 @@ import { SubmitHandler, useForm } from 'react-hook-form'
 import Pagination from '@/components/Pagination'
 import React from 'react'
 import { ButtonElement } from '@/components/Buttons/ButtonElement'
-import toast, { Toaster } from 'react-hot-toast'
+import toast from 'react-hot-toast'
 import useErrorHandler from '@/components/helpers/ErrorHandling'
 import { Toast } from '@/components/Toast/toast'
 import {
@@ -16,8 +16,10 @@ import {
   Eye,
   Pencil,
   Filter,
+  MoreVertical,
   Plus,
   RotateCcw,
+  Trash,
   UserRoundPlus,
   X,
 } from 'lucide-react'
@@ -27,6 +29,7 @@ import DateRangeFilter, {
 import {
   useFilterAcademicTeamByDate,
   useGetClassWithSubjectByAcademicTeam,
+  useRemoveAcademicTeam,
 } from '../hooks'
 import { IClassWithSubjectDetailsResponse } from '../types/IAcademicTeam'
 import AddAcademicTeam from '../pages/Add'
@@ -35,8 +38,167 @@ import { usePermissions } from '@/context/auth/PermissionContext'
 import AssignClass from './AssignClass'
 import {
   AssignClassTeacherModal,
-  ClassTeacherCell,
 } from './ClassTeacherAssignment'
+import DeleteComponents from '@/components/DeleteComponent/DeleteComponents'
+
+interface AcademicTeamActionMenuProps {
+  academicTeam: IAcademicTeam
+  onViewAssignments: (academicTeamId?: string) => void
+  onEdit: (academicTeamId?: string) => void
+  onAssignClass: (academicTeamId?: string) => void
+  onAssignClassTeacher: (academicTeamId?: string) => void
+  onDelete: (academicTeam: IAcademicTeam) => void
+  canEdit: boolean
+  canDelete: boolean
+}
+
+const AcademicTeamActionMenu = ({
+  academicTeam,
+  onViewAssignments,
+  onEdit,
+  onAssignClass,
+  onAssignClassTeacher,
+  onDelete,
+  canEdit,
+  canDelete,
+}: AcademicTeamActionMenuProps) => {
+  const [open, setOpen] = useState(false)
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const calculatePosition = useCallback(() => {
+    if (!buttonRef.current) return
+
+    const rect = buttonRef.current.getBoundingClientRect()
+    const menuHeight = 208
+    const menuWidth = 210
+    const openUpward = window.innerHeight - rect.bottom < menuHeight + 8
+
+    setMenuStyle({
+      position: 'fixed',
+      right: window.innerWidth - rect.right,
+      top: openUpward ? rect.top - menuHeight - 4 : rect.bottom + 4,
+      width: menuWidth,
+      zIndex: 9999,
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false)
+      }
+    }
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+
+    const updatePosition = () => calculatePosition()
+    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('keydown', handleEscape)
+    window.addEventListener('scroll', updatePosition, true)
+    window.addEventListener('resize', updatePosition)
+
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('keydown', handleEscape)
+      window.removeEventListener('scroll', updatePosition, true)
+      window.removeEventListener('resize', updatePosition)
+    }
+  }, [open, calculatePosition])
+
+  const runAction = (action: () => void) => {
+    action()
+    setOpen(false)
+  }
+
+  return (
+    <div className="flex justify-center">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={`Actions for ${academicTeam.fullName}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) calculatePosition()
+          setOpen((previous) => !previous)
+        }}
+        className="rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+        title="Actions"
+      >
+        <MoreVertical size={18} className="text-gray-600 dark:text-gray-300" />
+      </button>
+
+      {open && (
+        <div
+          ref={menuRef}
+          role="menu"
+          style={menuStyle}
+          className="rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => runAction(() => onViewAssignments(academicTeam.id))}
+            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <Eye size={14} /> View assignments
+          </button>
+          {canEdit && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!academicTeam.id}
+              onClick={() => runAction(() => onEdit(academicTeam.id))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+            >
+              <Pencil size={14} /> Edit
+            </button>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!academicTeam.id}
+            onClick={() => runAction(() => onAssignClass(academicTeam.id))}
+            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <Box size={14} /> Assign class and subjects
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!academicTeam.id}
+            onClick={() => runAction(() => onAssignClassTeacher(academicTeam.id))}
+            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <UserRoundPlus size={14} /> Assign class teacher
+          </button>
+          {canDelete && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!academicTeam.id}
+              onClick={() => runAction(() => onDelete(academicTeam))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-red-400 dark:hover:bg-gray-700"
+            >
+              <Trash size={14} /> Delete
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 
 interface AssignmentDetailsProps {
   academicTeamId: string
@@ -198,7 +360,9 @@ const AllAcademicTeamForm = () => {
   const [addModal, setAddModal] = useState(false)
   const [editingAcademicTeamId, setEditingAcademicTeamId] = useState<string | undefined>()
   const { menuStatus } = usePermissions()
-  const { canAdd } = useMenuPermissionData(menuStatus)
+  const { canAdd, canEdit, canDelete } = useMenuPermissionData(menuStatus)
+  const removeAcademicTeam = useRemoveAcademicTeam()
+  const [deleteTarget, setDeleteTarget] = useState<IAcademicTeam | null>(null)
 
   const [params, setParams] = useState('')
   const query = `?pageSize=${paginationParams.pageSize}&pageIndex=${paginationParams.pageIndex}&IsPagination=${paginationParams.isPagination}`
@@ -298,6 +462,19 @@ const AllAcademicTeamForm = () => {
     setDetailsAcademicTeamId(academicTeamId)
   }
 
+  const handleDeleteAcademicTeam = async (id: string) => {
+    const toastId = toast.loading('Deleting academic team member...')
+
+    try {
+      await removeAcademicTeam.mutateAsync(id)
+      toast.success('Academic team member deleted successfully.', {
+        id: toastId,
+      })
+    } catch (error) {
+      toast.error(handleError(error), { id: toastId })
+    }
+  }
+
   const onClearClick = () => {
     refetch()
     setParams('')
@@ -375,7 +552,7 @@ const AllAcademicTeamForm = () => {
                     <th className="px-4 py-3 text-left">Email</th>
                     <th className="px-4 py-3 text-left">Address</th>
                     <th className="px-4 py-3 text-left">Class Teacher</th>
-                    <th className="px-4 py-3 text-center w-[180px]">Actions</th>
+                    <th className="px-4 py-3 text-center w-[100px]">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -400,52 +577,16 @@ const AllAcademicTeamForm = () => {
                             {AcademicTeam.ClassTeacherClasses ? "" + AcademicTeam.ClassTeacherClasses : "Not Assigned"}
                           </td>
                           <td className="py-3 px-4">
-                            <div className="flex justify-center gap-2">
-                              <button
-                                type="button"
-                                title="View class and subject assignments"
-                                aria-label={`View class and subject assignments for ${AcademicTeam.fullName}`}
-                                onClick={() =>
-                                  handleShowAssignmentDetails(AcademicTeam.id)
-                                }
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-blue-600 text-white transition-colors hover:bg-blue-700"
-                              >
-                                <Eye size={15} />
-                              </button>
-                              <button
-                                type="button"
-                                title="Update academic team member"
-                                aria-label={`Update ${AcademicTeam.fullName}`}
-                                onClick={() => setEditingAcademicTeamId(AcademicTeam.id)}
-                                disabled={!AcademicTeam.id}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-amber-600 text-white transition-colors hover:bg-amber-700 disabled:opacity-50"
-                              >
-                                <Pencil size={15} />
-                              </button>
-                              <ButtonElement
-                                icon={<Box size={14} />}
-                                type="button"
-                                text=""
-                                handleClick={() => {
-                                  handleAssignClass(AcademicTeam.id)
-                                }}
-                                customStyle="!text-xs font-bold !bg-teal-500"
-                              />
-                              <button
-                                type="button"
-                                title="Assign class teacher"
-                                aria-label={`Assign a class teacher for ${AcademicTeam.fullName}`}
-                                onClick={() =>
-                                  setClassTeacherAcademicTeamId(
-                                    AcademicTeam.id ?? null
-                                  )
-                                }
-                                disabled={!AcademicTeam.id}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-emerald-600 text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                              >
-                                <UserRoundPlus size={15} />
-                              </button>
-                            </div>
+                            <AcademicTeamActionMenu
+                              academicTeam={AcademicTeam}
+                              onViewAssignments={handleShowAssignmentDetails}
+                              onEdit={(id) => setEditingAcademicTeamId(id)}
+                              onAssignClass={handleAssignClass}
+                              onAssignClassTeacher={(id) => setClassTeacherAcademicTeamId(id ?? null)}
+                              onDelete={setDeleteTarget}
+                              canEdit={canEdit}
+                              canDelete={canDelete}
+                            />
 
                             {selectedTeacherId === AcademicTeam.id &&
                               isModalOpen && (
@@ -494,6 +635,15 @@ const AllAcademicTeamForm = () => {
             visible={Boolean(editingAcademicTeamId)}
             academicTeamId={editingAcademicTeamId}
             onClose={() => setEditingAcademicTeamId(undefined)}
+          />
+
+          <DeleteComponents
+            visible={Boolean(deleteTarget)}
+            id={deleteTarget?.id ?? ''}
+            title="Delete Academic Team Member"
+            description={`Are you sure you want to delete ${deleteTarget?.fullName ?? 'this academic team member'}? This action cannot be undone.`}
+            onClose={() => setDeleteTarget(null)}
+            onConfirm={handleDeleteAcademicTeam}
           />
 
           {classTeacherAcademicTeamId && (

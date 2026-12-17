@@ -132,7 +132,7 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
       }
 
       await editExamResult.mutateAsync({ id: ExamResultId, data: transformedData as any })
-      toast.success('Successfully Updated Exam Result', {
+      toast.success('Data updated successfully', {
         id: toastId,
         position: 'top-right',
         duration: 4000,
