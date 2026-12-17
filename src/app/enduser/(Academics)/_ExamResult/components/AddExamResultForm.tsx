@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable react-hooks/set-state-in-effect */
 'use client'
 import {
   FieldPath,
@@ -16,7 +17,7 @@ import { AssessmentOption, useAddExamResult, useGetAssessmentTypes } from '../ho
 import toast from 'react-hot-toast'
 import useErrorHandler from '@/components/helpers/ErrorHandling'
 import { AppCombobox } from '@/components/Input/ComboBox'
-import { ChangeEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useGetAllExams } from '../../Exam/hooks'
 import { useGetStudentByClass } from '@/app/enduser/(StudentManagement)/Student/hooks'
 import { useGetSubjectByClassId } from '../../Subject/hooks'
@@ -33,7 +34,8 @@ type MarksValidationError = {
 }
 
 const validateMarks = (
-  marks: IExamResult['marksObtained'] | undefined
+  marks: IExamResult['marksObtained'] | undefined,
+  practicalMarksMax: number
 ): MarksValidationError[] => {
   const errors: MarksValidationError[] = []
 
@@ -49,7 +51,7 @@ const validateMarks = (
         name: 'prMarksObtaineds',
         label: 'Practical Marks',
         value: Number(item.prMarksObtaineds),
-        max: 25,
+        max: practicalMarksMax,
       },
     ] as const
 
@@ -82,8 +84,13 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null)
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null)
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<{ [key: number]: string | null }>({})
-  const [selectedFullMarks, setSelectedFullMarks] = useState<{ [key: number]: number | undefined }>({})
   const [selectedClassId, setSelectedClassId] = useState<string | undefined>(undefined)
+  const selectedClassName = allClass?.Items?.find(
+    (classItem) => classItem.id === selectedClassId
+  )?.name
+  const classLevel = selectedClassName?.match(/\d+/)?.[0]
+  const practicalMarksMax =
+    classLevel !== undefined && Number(classLevel) <= 8 ? 50 : 25
   const [assessmentMarks, setAssessmentMarks] = useState<IExamResult['assessmentMarks']>([])
   const [assessmentDrafts, setAssessmentDrafts] = useState<Record<string, string>>({})
 
@@ -95,7 +102,10 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
     if (!marks) return
 
     const errors = new Map(
-      validateMarks(marks).map(({ field, message }) => [field, message])
+      validateMarks(marks, practicalMarksMax).map(({ field, message }) => [
+        field,
+        message,
+      ])
     )
 
     marks.forEach((_, index) => {
@@ -113,29 +123,24 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
         }
       })
     })
-  }, [form, marks])
+  }, [form, marks, practicalMarksMax])
 
   // Auto-populate subject rows when subjects load after exam selection
   useEffect(() => {
     if (!allSubject || allSubject.length === 0) {
       remove()
       setSelectedSubjectIds({})
-      setSelectedFullMarks({})
       return
     }
 
     remove()
 
     const newSubjectIds: { [key: number]: string | null } = {}
-    const newFullMarks: { [key: number]: number | undefined } = {}
-
     allSubject.forEach((subject, index) => {
       newSubjectIds[index] = subject.id
-      newFullMarks[index] = subject.fullMarks
     })
 
     setSelectedSubjectIds(newSubjectIds)
-    setSelectedFullMarks(newFullMarks)
 
     allSubject.forEach((subject) => {
       append({
@@ -145,7 +150,7 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
         fullMarks: subject.fullMarks,
       })
     })
-  }, [allSubject])
+  }, [allSubject, append, remove])
 
   const handleClose = () => {
     form.reset()
@@ -153,7 +158,6 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
     setSelectedExamId(null)
     setSelectedStudentId(null)
     setSelectedSubjectIds({})
-    setSelectedFullMarks({})
     setAssessmentMarks([])
     setAssessmentDrafts({})
     remove()
@@ -161,7 +165,7 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
   }
 
   const onSubmit: SubmitHandler<IExamResult> = async (data) => {
-    const markErrors = validateMarks(data.marksObtained)
+    const markErrors = validateMarks(data.marksObtained, practicalMarksMax)
     if (markErrors.length) {
       markErrors.forEach(({ field, message }) => {
         form.setError(field, { type: 'manual', message })
@@ -195,118 +199,124 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
   }
 
   return (
-    <div className="inset-0 flex items-center justify-center w-full h-full">
-      <div className="w-full h-full bg-white dark:bg-[#27272a] p-4 overflow-auto relative dark:text-white">
-        <fieldset>
-          <div className="flex justify-between items-center mb-6">
-            <h1 className="text-xl font-semibold text-gray-800 dark:text-gray-50">
-              Add Exam Result
-            </h1>
-            <button
-              type="button"
-              onClick={handleClose}
-              className="text-red-400 text-2xl hover:text-red-500"
-            >
-              <X strokeWidth={3} />
-            </button>
-          </div>
+    <fieldset className="text-slate-900 dark:text-white">
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-xl font-semibold">Add Exam Result</h1>
+        <button
+          type="button"
+          onClick={handleClose}
+          aria-label="Close add exam result"
+          className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-zinc-700 dark:hover:text-white"
+        >
+          <X />
+        </button>
+      </div>
 
-          <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <AppCombobox
-                dropDownWidth="w-[25rem]"
-                label="Exam"
-                name="examId"
-                form={form}
-                dropdownPositionClass="absolute"
-                value={selectedExamId}
-                options={allExam?.Items ?? []}
-                selected={allExam?.Items?.find((e) => e.id === selectedExamId) || null}
-                onSelect={(exam) => {
-                  const id = exam?.id ?? ''
-                  const classId = exam?.classId ?? undefined
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
+        <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <AppCombobox
+            label="Exam"
+            name="examId"
+            form={form}
+            dropdownPositionClass="absolute"
+            value={selectedExamId}
+            options={allExam?.Items ?? []}
+            selected={allExam?.Items?.find((exam) => exam.id === selectedExamId) || null}
+            onSelect={(exam) => {
+              const id = exam?.id ?? ''
+              const classId = exam?.classId ?? undefined
 
-                  setSelectedExamId(id)
-                  setSelectedClassId(classId)
-                  form.setValue('examId', id)
+              setSelectedExamId(id)
+              setSelectedClassId(classId)
+              form.setValue('examId', id)
+              setSelectedStudentId(null)
+              form.setValue('studentId', '')
+            }}
+            getLabel={(exam) => exam?.name ?? ''}
+            getValue={(exam) => exam?.id ?? ''}
+          />
 
-                  // Reset student when exam changes
-                  setSelectedStudentId(null)
-                  form.setValue('studentId', '')
-                }}
-                getLabel={(e) => e?.name ?? ''}
-                getValue={(e) => e?.id ?? ''}
-              />
+          <AppCombobox
+            label="Student Name"
+            name="studentId"
+            form={form}
+            dropdownPositionClass="absolute"
+            value={selectedStudentId}
+            options={allStudents?.Items ?? []}
+            selected={allStudents?.Items.find((student) => student.id === selectedStudentId) || null}
+            onSelect={(student) => {
+              const id = student?.id ?? ''
+              setSelectedStudentId(id)
+              form.setValue('studentId', id)
+            }}
+            getLabel={(student) => `${student?.firstName ?? ''} ${student?.lastName ?? ''}`.trim()}
+            getValue={(student) => student?.id ?? ''}
+            renderOptionExtra={(student) => (
+              <div>{allClass?.Items.find((item) => item.id === student?.classId)?.name}</div>
+            )}
+          />
 
-              <AppCombobox
-                dropDownWidth="w-[25rem]"
-                label="Student Name"
-                name="studentId"
-                form={form}
-                dropdownPositionClass="absolute"
-                value={selectedStudentId}
-                options={allStudents?.Items ?? []}
-                selected={allStudents?.Items.find((s) => s.id === selectedStudentId) || null}
-                onSelect={(student) => {
-                  const id = student?.id ?? ''
-                  setSelectedStudentId(id)
-                  form.setValue('studentId', id)
-                }}
-                getLabel={(s) => `${s?.firstName ?? ''} ${s?.lastName ?? ''}`.trim()}
-                getValue={(s) => s?.id ?? ''}
-                renderOptionExtra={(s) => (
-                  <div>
-                    {allClass?.Items.find((i) => i.id === s?.classId)?.name}
+          <InputElement
+            label="Remark"
+            form={form}
+            name="remarks"
+            type="string"
+            placeholder="Enter remark"
+          />
+        </div>
+
+        <div className="mt-8">
+          <h2 className="mb-3 text-center text-lg font-semibold">Subject Marks</h2>
+
+          {fields.map((field, index) => {
+            const subjectId = selectedSubjectIds[index]
+            const subjectAssessments = (assessmentMarks ?? [])
+              .map((mark, markIndex) => ({ mark, markIndex }))
+              .filter(({ mark }) => mark.subjectId === subjectId)
+
+            return (
+              <div key={field.id} className="mb-3 overflow-visible">
+                <div className="grid grid-cols-1 items-center gap-3 rounded-t-lg border border-slate-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900/30 md:grid-cols-12">
+                  <div className="md:col-span-4">
+                    <AppCombobox
+                      label="Subject"
+                      name={`marksObtained.${index}.subjectId`}
+                      form={form}
+                      dropdownPositionClass="absolute"
+                      value={subjectId ?? ''}
+                      options={(allSubject ?? []).filter((subject) => {
+                        const selectedIds = Object.values(selectedSubjectIds)
+                        return subject.id === subjectId || !selectedIds.includes(subject.id)
+                      })}
+                      selected={allSubject?.find((subject) => subject.id === subjectId) || null}
+                      onSelect={(subject) => {
+                        const id = subject?.id ?? ''
+                        const fullMarksValue = subject?.fullMarks ?? 0
+                        form.setValue(`marksObtained.${index}.subjectId`, id, { shouldValidate: true })
+                        form.setValue(`marksObtained.${index}.fullMarks`, fullMarksValue, { shouldValidate: true })
+                        form.setValue(`marksObtained.${index}.prMarksObtaineds`, 0, { shouldValidate: true })
+                        form.setValue(`marksObtained.${index}.thMarksObtaineds`, 0, { shouldValidate: true })
+                        setSelectedSubjectIds((previous) => ({ ...previous, [index]: id }))
+                      }}
+                      getLabel={(subject) => subject?.subjectName ?? ''}
+                      getValue={(subject) => subject?.id ?? ''}
+                    />
                   </div>
-                )}
-              />
 
-              <InputElement
-                label="Remark"
-                form={form}
-                name="remarks"
-                type="string"
-                placeholder="Enter remark"
-              />
-            </div>
+                  <div className="md:col-span-2">
+                    <InputElement
+                      label="Practical Marks"
+                      form={form}
+                      name={`marksObtained.${index}.prMarksObtaineds`}
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      max={practicalMarksMax}
+                      placeholder="0.00"
+                    />
+                  </div>
 
-            <div className="mt-10">
-              <h2 className="text-lg font-semibold mb-3">Subject Marks</h2>
-
-              {fields.map((field, index: number) => (
-                <div
-                  key={field.id}
-                  className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-md mb-4 relative"
-                >
-                  <AppCombobox
-                    dropDownWidth="w-[25rem]"
-                    label="Subject"
-                    name={`marksObtained.${index}.subjectId`}
-                    form={form}
-                    dropdownPositionClass="absolute"
-                    value={selectedSubjectIds[index] ?? ''}
-                    options={(allSubject ?? []).filter((subj) => {
-                      const currentId = selectedSubjectIds[index]
-                      const selectedIds = Object.values(selectedSubjectIds)
-                      return subj.id === currentId || !selectedIds.includes(subj.id)
-                    })}
-                    selected={allSubject?.find((subj) => subj.id === selectedSubjectIds[index]) || null}
-                    onSelect={(subject) => {
-                      const id = subject?.id ?? ''
-                      const fullMarksValue = subject?.fullMarks ?? 0
-                      form.setValue(`marksObtained.${index}.subjectId`, id, { shouldValidate: true })
-                      form.setValue(`marksObtained.${index}.fullMarks`, fullMarksValue, { shouldValidate: true })
-                      form.setValue(`marksObtained.${index}.prMarksObtaineds`, 0, { shouldValidate: true })
-                      form.setValue(`marksObtained.${index}.thMarksObtaineds`, 0, { shouldValidate: true })
-                      setSelectedFullMarks((prev) => ({ ...prev, [index]: fullMarksValue }))
-                      setSelectedSubjectIds((prev) => ({ ...prev, [index]: id }))
-                    }}
-                    getLabel={(s) => s?.subjectName ?? ''}
-                    getValue={(s) => s?.id ?? ''}
-                  />
-
-                  <div className="mt-1">
-
+                  <div className="md:col-span-2">
                     <InputElement
                       label="Theoretical Marks"
                       form={form}
@@ -320,80 +330,7 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
                     />
                   </div>
 
-                  {selectedSubjectIds[index] && (
-                    <div className="md:col-span-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
-                      <div className="mb-3 flex items-center justify-between gap-3">
-                        <div>
-                          <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Assessment marks</h3>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">Add the assessment components for this subject.</p>
-                        </div>
-                        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-                          <div className="w-full max-w-xs">
-                            <AppCombobox<AssessmentOption>
-                              name={`assessmentType.${field.id}`}
-                              label="Assessment type"
-                              placeholder="Choose assessment…"
-                              dropdownPositionClass="absolute top-full left-0 right-0 mt-1"
-                              options={assessmentTypes.filter(option => !(assessmentMarks ?? []).some(mark => mark.subjectId === selectedSubjectIds[index] && mark.assessmentTypeId === option.id))}
-                              value={assessmentDrafts[field.id] ?? ''}
-                              selected={assessmentTypes.find(option => option.id === assessmentDrafts[field.id]) ?? undefined}
-                              onSelect={option => setAssessmentDrafts(prev => ({ ...prev, [field.id]: option?.id ?? '' }))}
-                              getLabel={option => option.name}
-                              getValue={option => option.id}
-                            />
-                          </div>
-                          <ButtonElement
-                            type="button"
-                            text="Add"
-                            onClick={() => {
-                              const assessmentTypeId = assessmentDrafts[field.id]
-                              const subjectId = selectedSubjectIds[index]
-                              if (!assessmentTypeId || !subjectId) return
-                              setAssessmentMarks(prev => [...(prev ?? []), { subjectId, assessmentTypeId, marksObtained: 0 }])
-                              setAssessmentDrafts(prev => ({ ...prev, [field.id]: '' }))
-                            }}
-                          />
-                        </div>
-                      </div>
-                      {(assessmentMarks ?? []).filter(mark => mark.subjectId === selectedSubjectIds[index]).length === 0 ? (
-                        <p className="rounded-md border border-dashed border-slate-300 px-3 py-3 text-center text-sm text-slate-500 dark:border-zinc-600 dark:text-slate-400">No assessments added yet.</p>
-                      ) : (
-                        <div className="space-y-2">
-                          {(assessmentMarks ?? []).map((mark, markIndex) => mark.subjectId === selectedSubjectIds[index] ? (
-                            <div key={`${mark.subjectId}-${mark.assessmentTypeId}`} className="flex items-center gap-3 rounded-md bg-white px-3 py-2 dark:bg-zinc-900">
-                              <span className="min-w-0 flex-1 text-sm font-medium">{assessmentTypes.find(option => option.id === mark.assessmentTypeId)?.name ?? 'Assessment'}</span>
-                              <label className="flex items-center gap-2 text-xs text-slate-500">Marks
-                                <input
-                                  type="number" min="0" step="0.01" value={mark.marksObtained}
-                                  onChange={event => setAssessmentMarks(prev => (prev ?? []).map((item, i) => i === markIndex ? { ...item, marksObtained: Number(event.target.value) } : item))}
-                                  className="w-24 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800 outline-none focus:border-blue-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
-                                />
-                              </label>
-                              <button type="button" aria-label="Remove assessment" onClick={() => setAssessmentMarks(prev => (prev ?? []).filter((_, i) => i !== markIndex))} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"><X size={16} /></button>
-                            </div>
-                          ) : null)}
-                        </div>
-                      )}
-                      {assessmentTypes.length === 0 && <p className="mt-2 text-xs text-amber-600">Assessment types are unavailable. Please check the assessment list endpoint.</p>}
-                    </div>
-                  )}
-
-                  <div className="mt-1">
-
-                    <InputElement
-                      label="Practical Marks"
-                      form={form}
-                      name={`marksObtained.${index}.prMarksObtaineds`}
-                      type="number"
-                      step="0.01"
-                      min={0}
-                      max={25}
-                      placeholder="0.00"
-                    />
-
-                  </div>
-
-                  <div className="mt-1">
+                  <div className="md:col-span-2">
                     <InputElement
                       label="Full Marks"
                       form={form}
@@ -407,47 +344,128 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
 
                   <button
                     type="button"
+                    aria-label="Remove subject"
                     onClick={() => {
                       remove(index)
-                      setSelectedSubjectIds((prev) => {
-                        const updated = { ...prev }
-                        delete updated[index]
-                        return updated
-                      })
-                      setSelectedFullMarks((prev) => {
-                        const updated = { ...prev }
-                        delete updated[index]
+                      setSelectedSubjectIds((previous) => {
+                        const updated: typeof previous = {}
+                        Object.entries(previous).forEach(([key, value]) => {
+                          const oldIndex = Number(key)
+                          if (oldIndex < index) updated[oldIndex] = value
+                          if (oldIndex > index) updated[oldIndex - 1] = value
+                        })
                         return updated
                       })
                     }}
-                    className="absolute right-[-4] top-6 text-red-400 hover:text-red-600"
+                    className="flex justify-end p-2 text-slate-400 hover:text-red-600 md:col-span-2"
                   >
-                    <X />
+                    <X size={18} />
                   </button>
                 </div>
-              ))}
 
-              <ButtonElement
-                type="button"
-                text="Add Subject"
-                onClick={() =>
-                  append({
-                    subjectId: '',
-                    prMarksObtaineds: 0,
-                    thMarksObtaineds: 0,
-                    fullMarks: 0,
-                  })
-                }
-              />
-            </div>
+                <div className="rounded-b-lg border border-t-0 border-slate-200 bg-slate-50/70 p-3 dark:border-zinc-700 dark:bg-zinc-800/40">
+                  <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <h3 className="text-center text-sm font-semibold text-slate-800 dark:text-slate-100">Assessment marks</h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Add assessment components for this subject.</p>
+                    </div>
+                    <div className="flex items-center gap-2 sm:w-[min(28rem,60%)]">
+                      <div className="min-w-0 flex-1">
+                        <AppCombobox<AssessmentOption>
+                          name={`assessmentType.${field.id}`}
+                          label="Assessment type"
+                          placeholder="Assessment type"
+                          dropdownPositionClass="absolute top-full left-0 right-0 mt-1"
+                          options={assessmentTypes.filter((option) => !subjectAssessments.some(({ mark }) => mark.assessmentTypeId === option.id))}
+                          value={assessmentDrafts[field.id] ?? ''}
+                          selected={assessmentTypes.find((option) => option.id === assessmentDrafts[field.id]) ?? undefined}
+                          onSelect={(option) => setAssessmentDrafts((previous) => ({ ...previous, [field.id]: option?.id ?? '' }))}
+                          getLabel={(option) => option.name}
+                          getValue={(option) => option.id}
+                        />
+                      </div>
+                      <ButtonElement
+                        type="button"
+                        text="Add"
+                        onClick={() => {
+                          const assessmentTypeId = assessmentDrafts[field.id]
+                          if (!assessmentTypeId || !subjectId) return
+                          setAssessmentMarks((previous) => [
+                            ...(previous ?? []),
+                            { subjectId, assessmentTypeId, marksObtained: 0 },
+                          ])
+                          setAssessmentDrafts((previous) => ({ ...previous, [field.id]: '' }))
+                        }}
+                      />
+                    </div>
+                  </div>
 
-            <div className="flex justify-center mt-6">
-              <ButtonElement type="submit" text="Submit" />
-            </div>
-          </form>
-        </fieldset>
-      </div>
-    </div>
+                  {subjectAssessments.length ? (
+                    <div className="space-y-2">
+                      {subjectAssessments.map(({ mark, markIndex }) => (
+                        <div key={`${mark.subjectId}-${mark.assessmentTypeId}`} className="grid grid-cols-1 items-center gap-3 rounded-md bg-white px-3 py-2 dark:bg-zinc-900 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
+                          <span className="text-sm font-medium">
+                            {assessmentTypes.find((option) => option.id === mark.assessmentTypeId)?.name ?? 'Assessment'}
+                          </span>
+                          <InputElement
+                            label="Assessment marks"
+                            value={mark.marksObtained}
+                            onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                              const marksObtained = Number(event.target.value)
+                              setAssessmentMarks((previous) => (previous ?? []).map((item, itemIndex) =>
+                                itemIndex === markIndex ? { ...item, marksObtained } : item
+                              ))
+                            }}
+                            type="number"
+                            step="0.01"
+                            min={0}
+                          />
+                          <button
+                            type="button"
+                            aria-label="Remove assessment"
+                            onClick={() => setAssessmentMarks((previous) => (previous ?? []).filter((_, itemIndex) => itemIndex !== markIndex))}
+                            className="justify-self-end rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="rounded-md border border-dashed border-slate-300 px-3 py-3 text-center text-sm text-slate-500 dark:border-zinc-600 dark:text-slate-400">
+                      No assessments added yet.
+                    </p>
+                  )}
+                  {!assessmentTypes.length && (
+                    <p className="mt-2 text-xs text-amber-600">Assessment types are unavailable. Please check the assessment list endpoint.</p>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+
+          <div className="flex justify-end">
+            <ButtonElement
+              type="button"
+              text="Add Subject"
+              onClick={() =>
+                append({
+                  subjectId: '',
+                  prMarksObtaineds: 0,
+                  thMarksObtaineds: 0,
+                  fullMarks: 0,
+                })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="mt-6 flex justify-center gap-4">
+          <ButtonElement text="Cancel" type="button" onClick={handleClose} />
+          <ButtonElement type="submit" text="Submit" />
+        </div>
+      </form>
+    </fieldset>
   )
 }
 

@@ -1,24 +1,110 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import Pagination from "@/components/Pagination";
 import { ButtonElement } from "@/components/Buttons/ButtonElement";
 import toast, { Toaster } from "react-hot-toast";
 import useErrorHandler from "@/components/helpers/ErrorHandling";
 import { Toast } from "@/components/Toast/toast";
-import { Edit, Filter, Plus, RotateCcw, Trash } from "lucide-react";
+import { Edit, Filter, MoreVertical, Plus, RotateCcw, Trash } from "lucide-react";
 import DateRangeFilter, {
   DateRangeFilterRef,
 } from "@/components/DateFilter/FilterComponent";
 import { usePermissions } from "@/context/auth/PermissionContext";
 import useMenuPermissionData from "@/app/SuperAdmin/navigation/hooks/useMenuPermissionData";
-import DeleteButton from "@/components/Buttons/DeleteButton";
+import DeleteComponents from "@/components/DeleteComponent/DeleteComponents";
 import { useFilterEventsByDate, useRemoveEvent } from "../hooks";
 import { IEvents, IfilterEvents } from "../types/IEvents";
 import AddEventForm from "./AddEvents";
 import EditEventForm from "./EditEvents";
 import { AppCombobox } from "@/components/Input/ComboBox";
+
+const EventActionMenu = ({ children }: { children: React.ReactNode }) => {
+  const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const calculatePosition = useCallback(() => {
+    if (!buttonRef.current) return;
+
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuHeight = 88;
+    const menuWidth = 210;
+    const openUpward = window.innerHeight - rect.bottom < menuHeight + 8;
+
+    setMenuStyle({
+      position: "fixed",
+      right: window.innerWidth - rect.right,
+      top: openUpward ? rect.top - menuHeight - 4 : rect.bottom + 4,
+      width: menuWidth,
+      zIndex: 9999,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    const updatePosition = () => calculatePosition();
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [open, calculatePosition]);
+
+  return (
+    <div className="flex justify-center">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label="Event actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) calculatePosition();
+          setOpen((previous) => !previous);
+        }}
+        className="rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+        title="Actions"
+      >
+        <MoreVertical size={18} className="text-gray-600 dark:text-gray-300" />
+      </button>
+
+      <div
+        ref={menuRef}
+        role="menu"
+        style={menuStyle}
+        className={`${open ? "" : "hidden"} rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800`}
+        onClick={() => setOpen(false)}
+      >
+        {children}
+      </div>
+    </div>
+  );
+};
 
 const AllEventsForm = () => {
   const [paginationParams, setPaginationParams] = useState({
@@ -47,6 +133,7 @@ const AllEventsForm = () => {
 
   const [editModal, setEditModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<IEvents | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<IEvents | null>(null);
   const [selectedTitle, setSelectedTitle] = useState<string | null>("");
 
   const editForm = useForm<IEvents>();
@@ -56,6 +143,11 @@ const AllEventsForm = () => {
   const [addModal, setAddModal] = useState(false);
   const [openFilter, setOpenFilter] = useState(false);
   const deleteEvent = useRemoveEvent();
+
+  const handleDeleteEvent = async (id: string) => {
+    await deleteEvent.mutateAsync(id);
+    toast.success("Event deleted successfully!");
+  };
 
   const form = useForm<IfilterEvents>({
     defaultValues: {
@@ -235,27 +327,29 @@ const AllEventsForm = () => {
                       <td className="px-4 py-2 text-center">{event.organizer}</td>
                       <td className="px-4 py-2 text-center">{event.mentor}</td>
                       <td className="px-4 py-2 text-center">
-                        <div className="flex gap-2 items-center justify-center">
-                          {event.id && (
-                            <DeleteButton
-                              onConfirm={async () => {
-                                await deleteEvent.mutateAsync(event.id);
-                                toast.success("Event deleted successfully!");
-                              }}
-                              headerText={<Trash />}
-                              content="Are you sure you want to delete this Event?"
-                            />
-                          )}
-                          <ButtonElement
-                            icon={<Edit size={14} />}
-                            text=""
+                        <EventActionMenu>
+                          <button
                             type="button"
+                            role="menuitem"
                             onClick={() => {
                               setEditModal(true);
                               setSelectedEvent(event);
                             }}
-                          />
-                        </div>
+                            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+                          >
+                            <Edit size={14} /> Edit
+                          </button>
+                          {event.id && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => setDeleteTarget(event)}
+                              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-gray-100 dark:text-red-400 dark:hover:bg-gray-700"
+                            >
+                              <Trash size={14} /> Delete
+                            </button>
+                          )}
+                        </EventActionMenu>
                       </td>
                     </tr>
                   ))
@@ -297,6 +391,14 @@ const AllEventsForm = () => {
           visible={editModal}
           selectedEvent={selectedEvent}
           onClose={() => setEditModal(false)}
+        />
+        <DeleteComponents
+          visible={Boolean(deleteTarget)}
+          id={deleteTarget?.id ?? ""}
+          title="Delete Event"
+          description="Are you sure you want to delete this Event?"
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleDeleteEvent}
         />
       </div>
     </>

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ITemplate, IFilterTemplateByDate } from "../types/ITemplate";
 import { SubmitHandler, useForm } from "react-hook-form";
 import Pagination from "@/components/Pagination";
@@ -8,8 +8,7 @@ import { ButtonElement } from "@/components/Buttons/ButtonElement";
 import toast, { Toaster } from "react-hot-toast";
 import useErrorHandler from "@/components/helpers/ErrorHandling";
 import { Toast } from "@/components/Toast/toast";
-import { EditButton } from "@/components/Buttons/EditButton";
-import { Edit, Filter, Plus, RotateCcw, Trash } from "lucide-react";
+import { Edit, Filter, MoreVertical, Plus, RotateCcw, Trash } from "lucide-react";
 import EditTemplate from "../pages/Edit";
 import DateRangeFilter, {
   DateRangeFilterRef,
@@ -19,8 +18,136 @@ import { AppCombobox } from "@/components/Input/ComboBox";
 import { usePermissions } from "@/context/auth/PermissionContext";
 import useMenuPermissionData from "@/app/SuperAdmin/navigation/hooks/useMenuPermissionData";
 import AddTemplate from "../pages/Add";
-import DeleteButton from "@/components/Buttons/DeleteButton";
+import DeleteComponents from "@/components/DeleteComponent/DeleteComponents";
 import { useGetAllSchool } from "@/app/admin/Setup/School/hooks";
+
+interface TemplateActionMenuProps {
+  template: ITemplate;
+  canEdit: boolean;
+  canDelete: boolean;
+  onEdit: (template: ITemplate) => void;
+  onDelete: (template: ITemplate) => void;
+}
+
+const TemplateActionMenu = ({
+  template,
+  canEdit,
+  canDelete,
+  onEdit,
+  onDelete,
+}: TemplateActionMenuProps) => {
+  const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const calculatePosition = useCallback(() => {
+    if (!buttonRef.current) return;
+
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuHeight = 88;
+    const menuWidth = 210;
+    const openUpward = window.innerHeight - rect.bottom < menuHeight + 8;
+
+    setMenuStyle({
+      position: "fixed",
+      right: window.innerWidth - rect.right,
+      top: openUpward ? rect.top - menuHeight - 4 : rect.bottom + 4,
+      width: menuWidth,
+      zIndex: 9999,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    const updatePosition = () => calculatePosition();
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [open, calculatePosition]);
+
+  const runAction = (action: () => void) => {
+    action();
+    setOpen(false);
+  };
+
+  return (
+    <div className="flex justify-center">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={`Actions for ${template.templateName}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) calculatePosition();
+          setOpen((previous) => !previous);
+        }}
+        className="rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+        title="Actions"
+      >
+        <MoreVertical size={18} className="text-gray-600 dark:text-gray-300" />
+      </button>
+
+      {open && (
+        <div
+          ref={menuRef}
+          role="menu"
+          style={menuStyle}
+          className="rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+        >
+          {canEdit && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!template.id}
+              onClick={() => runAction(() => onEdit(template))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+            >
+              <Edit size={14} /> Edit
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!template.id}
+              onClick={() => runAction(() => onDelete(template))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-red-400 dark:hover:bg-gray-700"
+            >
+              <Trash size={14} /> Delete
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 type Props = {
   onDataFromChild?: (startDate: string | null, endDate: string | null) => void;
 };
@@ -45,20 +172,7 @@ const AllTemplateForm = ({ onDataFromChild }: Props) => {
   const { menuStatus } = usePermissions();
   const { canEdit, canDelete, canAdd } = useMenuPermissionData(menuStatus);
   const [selectedId, setSelectedId] = useState<string>("");
-  const buttonElement = (id: string) => {
-    return (
-      <ButtonElement
-        icon={<Edit size={14} />}
-        type="button"
-        text=""
-        onClick={() => {
-          setShowTemplate(true);
-          setSelectedId(id);
-        }}
-        className="!text-xs font-bold !bg-teal-500"
-      />
-    );
-  };
+  const [deleteTarget, setDeleteTarget] = useState<ITemplate | null>(null);
   const query = `?pageSize=${paginationParams.pageSize}&pageIndex=${paginationParams.pageIndex}&IsPagination=${paginationParams.isPagination}`;
   const [params, setParams] = useState("");
   const handleSubmit = useForm<SearchParam>({
@@ -133,10 +247,10 @@ const AllTemplateForm = ({ onDataFromChild }: Props) => {
   const handleDelete = async (id: string) => {
     try {
       await deleteTemplate.mutateAsync(id);
-      toast.success("User deleted successfully!");
+      toast.success("Template deleted successfully!");
       refetch();
     } catch {
-      toast.error("Error deleting user.");
+      toast.error("Error deleting template.");
     }
   };
   const onClearClick = () => {
@@ -263,22 +377,16 @@ const AllTemplateForm = ({ onDataFromChild }: Props) => {
                             {Template.templateVersion}
                           </td>
                           <td className="py-3 px-4">
-                            <div className="flex justify-center gap-2">
-                              {canDelete && (
-                                <DeleteButton
-                                  onConfirm={() =>
-                                    handleDelete(Template.id ? Template.id : "")
-                                  }
-                                  headerText={<Trash />}
-                                  content="Are you sure you want to delete this Template?"
-                                />
-                              )}
-                              {canEdit && (
-                                <EditButton
-                                  button={buttonElement(Template.id ?? "")}
-                                />
-                              )}
-                            </div>
+                            <TemplateActionMenu
+                              template={Template}
+                              canEdit={canEdit}
+                              canDelete={canDelete}
+                              onEdit={(selectedTemplate) => {
+                                setSelectedId(selectedTemplate.id ?? "");
+                                setShowTemplate(true);
+                              }}
+                              onDelete={setDeleteTarget}
+                            />
                           </td>
                         </tr>
                       )
@@ -303,6 +411,14 @@ const AllTemplateForm = ({ onDataFromChild }: Props) => {
                 onClose={() => setShowTemplate(false)}
               />
             )}
+            <DeleteComponents
+              visible={Boolean(deleteTarget)}
+              id={deleteTarget?.id ?? ""}
+              title="Delete Template"
+              description="Are you sure you want to delete this Template?"
+              onClose={() => setDeleteTarget(null)}
+              onConfirm={handleDelete}
+            />
             <AddTemplate
               visible={addModal}
               onClose={() => setAddModal(false)}

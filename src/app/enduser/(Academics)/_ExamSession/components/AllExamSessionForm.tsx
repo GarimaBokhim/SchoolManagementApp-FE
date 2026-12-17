@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   IAllExamSession,
   IFilterExamSessionByDate,
@@ -11,7 +11,7 @@ import { ButtonElement } from "@/components/Buttons/ButtonElement";
 import toast, { Toaster } from "react-hot-toast";
 import useErrorHandler from "@/components/helpers/ErrorHandling";
 import { Toast } from "@/components/Toast/toast";
-import { FileLock, Filter, Plus, Printer, RotateCcw } from "lucide-react";
+import { FileLock, Filter, MoreVertical, Plus, Printer, RotateCcw } from "lucide-react";
 import DateRangeFilter, {
   DateRangeFilterRef,
 } from "@/components/DateFilter/FilterComponent";
@@ -20,10 +20,129 @@ import { AppCombobox } from "@/components/Input/ComboBox";
 import { usePermissions } from "@/context/auth/PermissionContext";
 import useMenuPermissionData from "@/app/SuperAdmin/navigation/hooks/useMenuPermissionData";
 import AddExamSession from "../pages/Add";
-import { EditButton } from "@/components/Buttons/EditButton";
 import AssignClassToExamSession from "./AssignClassForm";
 import SeatPlanning from "./SeatPlanning";
 import DateConverter from "@/components/DatePicker/DateConverter";
+
+interface ExamSessionActionMenuProps {
+  examSession: IAllExamSession;
+  onAssignClass: (examSession: IAllExamSession) => void;
+  onPrintSeatPlanning: (examSession: IAllExamSession) => void;
+}
+
+const ExamSessionActionMenu = ({
+  examSession,
+  onAssignClass,
+  onPrintSeatPlanning,
+}: ExamSessionActionMenuProps) => {
+  const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const calculatePosition = useCallback(() => {
+    if (!buttonRef.current) return;
+
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuHeight = 88;
+    const menuWidth = 210;
+    const openUpward = window.innerHeight - rect.bottom < menuHeight + 8;
+
+    setMenuStyle({
+      position: "fixed",
+      right: window.innerWidth - rect.right,
+      top: openUpward ? rect.top - menuHeight - 4 : rect.bottom + 4,
+      width: menuWidth,
+      zIndex: 9999,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    const updatePosition = () => calculatePosition();
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [open, calculatePosition]);
+
+  const runAction = (action: () => void) => {
+    action();
+    setOpen(false);
+  };
+
+  return (
+    <div className="flex justify-center">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={`Actions for ${examSession.name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) calculatePosition();
+          setOpen((previous) => !previous);
+        }}
+        className="rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+        title="Actions"
+      >
+        <MoreVertical size={18} className="text-gray-600 dark:text-gray-300" />
+      </button>
+
+      {open && (
+        <div
+          ref={menuRef}
+          role="menu"
+          style={menuStyle}
+          className="rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!examSession.id}
+            onClick={() => runAction(() => onAssignClass(examSession))}
+            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <FileLock size={14} /> Assign classes
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!examSession.id || !examSession.schoolId}
+            onClick={() => runAction(() => onPrintSeatPlanning(examSession))}
+            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <Printer size={14} /> Seat planning
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const AllExamSessionForm = () => {
   const [paginationParams, setPaginationParams] = useState({
     pageSize: 10,
@@ -240,35 +359,18 @@ const AllExamSessionForm = () => {
                           )}
                         </td>
                         <td className="py-3 px-4">{ExamSession.name}</td>
-                        <td className="py-3 px-4 flex space-x-2">
-                          <EditButton
-                            button={
-                              <ButtonElement
-                                icon={<FileLock size={14} />}
-                                text=""
-                                type="button"
-                                onClick={() => {
-                                  setShowAssignClass(true);
-                                  setSelectedExamSessionId(ExamSession.id);
-                                }}
-                                className="!text-xs"
-                              />
-                            }
-                          />
-                          <EditButton
-                            button={
-                              <ButtonElement
-                                icon={<Printer size={14} />}
-                                text=""
-                                type="button"
-                                onClick={() => {
-                                  setShowStudentPrint(true);
-                                  setSelectedExamSessionId(ExamSession.id);
-                                  setSchoolId(ExamSession?.schoolId);
-                                }}
-                                className="!text-xs"
-                              />
-                            }
+                        <td className="py-3 px-4">
+                          <ExamSessionActionMenu
+                            examSession={ExamSession}
+                            onAssignClass={(selectedExamSession) => {
+                              setShowAssignClass(true);
+                              setSelectedExamSessionId(selectedExamSession.id);
+                            }}
+                            onPrintSeatPlanning={(selectedExamSession) => {
+                              setShowStudentPrint(true);
+                              setSelectedExamSessionId(selectedExamSession.id);
+                              setSchoolId(selectedExamSession.schoolId);
+                            }}
                           />
                         </td>
                       </tr>

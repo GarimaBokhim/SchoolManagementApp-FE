@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { IFilterSchoolItem, ISchoolItem } from "../types/ISchoolItem";
 import { SubmitHandler, useForm } from "react-hook-form";
 import Pagination from "@/components/Pagination";
@@ -8,7 +8,7 @@ import { ButtonElement } from "@/components/Buttons/ButtonElement";
 import toast, { Toaster } from "react-hot-toast";
 import useErrorHandler from "@/components/helpers/ErrorHandling";
 import { Toast } from "@/components/Toast/toast";
-import { Edit, Filter, Plus, RotateCcw, Trash } from "lucide-react";
+import { Edit, Filter, MoreVertical, Plus, RotateCcw, Trash } from "lucide-react";
 import DateRangeFilter, {
   DateRangeFilterRef,
 } from "@/components/DateFilter/FilterComponent";
@@ -22,9 +22,136 @@ import { usePermissions } from "@/context/auth/PermissionContext";
 import useMenuPermissionData from "@/app/SuperAdmin/navigation/hooks/useMenuPermissionData";
 import AddSchoolItem from "../pages/Add";
 import EditSchoolItem from "../pages/Edit";
-import DeleteButton from "@/components/Buttons/DeleteButton";
-import { EditButton } from "@/components/Buttons/EditButton";
+import DeleteComponents from "@/components/DeleteComponent/DeleteComponents";
 import { useGetAllContributors } from "../../_Contributor/hooks";
+
+interface SchoolItemActionMenuProps {
+  schoolItem: ISchoolItem;
+  canEdit: boolean;
+  canDelete: boolean;
+  onEdit: (schoolItem: ISchoolItem) => void;
+  onDelete: (schoolItem: ISchoolItem) => void;
+}
+
+const SchoolItemActionMenu = ({
+  schoolItem,
+  canEdit,
+  canDelete,
+  onEdit,
+  onDelete,
+}: SchoolItemActionMenuProps) => {
+  const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const calculatePosition = useCallback(() => {
+    if (!buttonRef.current) return;
+
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuHeight = 88;
+    const menuWidth = 210;
+    const openUpward = window.innerHeight - rect.bottom < menuHeight + 8;
+
+    setMenuStyle({
+      position: "fixed",
+      right: window.innerWidth - rect.right,
+      top: openUpward ? rect.top - menuHeight - 4 : rect.bottom + 4,
+      width: menuWidth,
+      zIndex: 9999,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    const updatePosition = () => calculatePosition();
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [open, calculatePosition]);
+
+  const runAction = (action: () => void) => {
+    action();
+    setOpen(false);
+  };
+
+  return (
+    <div className="flex justify-center">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={`Actions for ${schoolItem.name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) calculatePosition();
+          setOpen((previous) => !previous);
+        }}
+        className="rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+        title="Actions"
+      >
+        <MoreVertical size={18} className="text-gray-600 dark:text-gray-300" />
+      </button>
+
+      {open && (
+        <div
+          ref={menuRef}
+          role="menu"
+          style={menuStyle}
+          className="rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+        >
+          {canEdit && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!schoolItem.id}
+              onClick={() => runAction(() => onEdit(schoolItem))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+            >
+              <Edit size={14} /> Edit
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!schoolItem.id}
+              onClick={() => runAction(() => onDelete(schoolItem))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-red-400 dark:hover:bg-gray-700"
+            >
+              <Trash size={14} /> Delete
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const AllSchoolItemForm = () => {
   const [paginationParams, setPaginationParams] = useState({
     pageSize: 10,
@@ -45,7 +172,7 @@ const AllSchoolItemForm = () => {
   const [editModal, setEditModal] = useState(false);
   const [selectedId, setSelectedId] = useState<string>("");
   const { menuStatus } = usePermissions();
-  const { canAdd } = useMenuPermissionData(menuStatus);
+  const { canAdd, canEdit, canDelete } = useMenuPermissionData(menuStatus);
   const query = `?pageSize=${paginationParams.pageSize}&pageIndex=${paginationParams.pageIndex}&IsPagination=${paginationParams.isPagination}`;
   const [params, setParams] = useState("");
   const { data: allSchoolItem } = useGetAllSchoolItems();
@@ -141,6 +268,7 @@ const AllSchoolItemForm = () => {
   }, []);
   const formRef = useRef<DateRangeFilterRef>(null);
   const deleteSchoolItem = useRemoveSchoolItem();
+  const [deleteTarget, setDeleteTarget] = useState<ISchoolItem | null>(null);
   const handleDelete = async (id: string) => {
     try {
       await deleteSchoolItem.mutateAsync(id);
@@ -150,19 +278,6 @@ const AllSchoolItemForm = () => {
       toast.error("Error deleting School Item.");
     }
   };
-
-  const editButtonElement = (id: string) => (
-    <ButtonElement
-      icon={<Edit size={14} />}
-      type="button"
-      text=""
-      onClick={() => {
-        setEditModal(true);
-        setSelectedId(id);
-      }}
-      className="!text-xs font-bold !bg-teal-500"
-    />
-  );
 
   const onClearClick = () => {
     refetch();
@@ -319,18 +434,16 @@ const AllSchoolItemForm = () => {
                           }
                         </td>
                         <td className="py-3 px-4 text-center">
-                          <div className="flex justify-center gap-2 flex-wrap">
-                            <EditButton
-                              button={editButtonElement(SchoolItem.id ?? "")}
-                            />
-                            <DeleteButton
-                              onConfirm={() =>
-                                handleDelete(SchoolItem.id ? SchoolItem.id : "")
-                              }
-                              headerText={<Trash />}
-                              content="Are you sure you want to delete this School Item?"
-                            />
-                          </div>
+                          <SchoolItemActionMenu
+                            schoolItem={SchoolItem}
+                            canEdit={canEdit}
+                            canDelete={canDelete}
+                            onEdit={(selectedSchoolItem) => {
+                              setSelectedId(selectedSchoolItem.id ?? "");
+                              setEditModal(true);
+                            }}
+                            onDelete={setDeleteTarget}
+                          />
                         </td>
                       </tr>
                     )
@@ -375,6 +488,14 @@ const AllSchoolItemForm = () => {
             }}
           />
         )}
+        <DeleteComponents
+          visible={Boolean(deleteTarget)}
+          id={deleteTarget?.id ?? ""}
+          title="Delete School Item"
+          description="Are you sure you want to delete this School Item?"
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleDelete}
+        />
         <AddSchoolItem visible={addModal} onClose={() => setAddModal(false)} />
       </div>
     </>

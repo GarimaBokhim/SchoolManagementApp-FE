@@ -5,7 +5,8 @@ import { IExam } from "../types/IExams";
 type ExamSubject = NonNullable<IExam["examSubjects"]>[number];
 
 export const useExamValidation = (
-  form: UseFormReturn<IExam>
+  form: UseFormReturn<IExam>,
+  practicalMarksMax = 25
 ) => {
   const subjects = useWatch({
     control: form.control,
@@ -20,7 +21,7 @@ export const useExamValidation = (
     type: string
   ) => {
     const path = `examSubjects.${index}.${field}` as const;
-    const max = type === "Theory" ? 75 : 25;
+    const max = type === "Theory" ? 75 : practicalMarksMax;
 
     if (pass > max) {
       form.setError(path, {
@@ -35,7 +36,7 @@ export const useExamValidation = (
     } else {
       form.clearErrors(path);
     }
-  }, [form]);
+  }, [form, practicalMarksMax]);
 
   const validateSubject = useCallback((
     subject: ExamSubject,
@@ -58,13 +59,13 @@ export const useExamValidation = (
         field: "fullMarksPr",
         value: Number(subject.fullMarksPr),
         label: "Practical Full Marks",
-        max: 25,
+        max: practicalMarksMax,
       },
       {
         field: "passMarksPr",
         value: Number(subject.passMarksPr),
         label: "Practical Pass Marks",
-        max: 25,
+        max: practicalMarksMax,
       },
     ] as const;
 
@@ -96,7 +97,7 @@ export const useExamValidation = (
       Number(subject.fullMarksPr),
       "Practical"
     );
-  }, [form, validatePassMarks]);
+  }, [form, practicalMarksMax, validatePassMarks]);
 
   useEffect(() => {
     if (!subjects) return;

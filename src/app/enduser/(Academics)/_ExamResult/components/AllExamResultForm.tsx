@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { IExamResult, IFilterExamResultByDate } from '../types/IExamResults'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import Pagination from '@/components/Pagination'
@@ -8,8 +8,7 @@ import { ButtonElement } from '@/components/Buttons/ButtonElement'
 import toast, { Toaster } from 'react-hot-toast'
 import useErrorHandler from '@/components/helpers/ErrorHandling'
 import { Toast } from '@/components/Toast/toast'
-import { EditButton } from '@/components/Buttons/EditButton'
-import { Edit, Filter, Plus, Printer, RotateCcw, Trash, X } from 'lucide-react'
+import { Edit, Filter, MoreVertical, Plus, Printer, RotateCcw, Trash, X } from 'lucide-react'
 import EditExamResult from '../pages/Edit'
 import DateRangeFilter, {
   DateRangeFilterRef,
@@ -19,7 +18,7 @@ import { AppCombobox } from '@/components/Input/ComboBox'
 import { usePermissions } from '@/context/auth/PermissionContext'
 import useMenuPermissionData from '@/app/SuperAdmin/navigation/hooks/useMenuPermissionData'
 import AddExamResult from '../pages/Add'
-import DeleteButton from '@/components/Buttons/DeleteButton'
+import DeleteComponents from '@/components/DeleteComponent/DeleteComponents'
 
 import { useGetAllExams } from '../../Exam/hooks'
 import SchoolMarkSheet from './SchoolMarkSheet'
@@ -72,6 +71,159 @@ const examResultSelectionKey = (row: ApiExamResultRow): string => {
   return `${examResultExamId(row) ?? ''}:${examResultStudentId(row) ?? ''}`
 }
 
+interface ExamResultActionMenuProps {
+  examResult: ApiExamResultRow
+  canEdit: boolean
+  canDelete: boolean
+  onEdit: (examResult: ApiExamResultRow) => void
+  onDelete: (examResult: ApiExamResultRow) => void
+  onPrintSchoolMarksheet: (examResult: ApiExamResultRow) => void
+  onPrintGradeSheet: (examResult: ApiExamResultRow) => void
+}
+
+const ExamResultActionMenu = ({
+  examResult,
+  canEdit,
+  canDelete,
+  onEdit,
+  onDelete,
+  onPrintSchoolMarksheet,
+  onPrintGradeSheet,
+}: ExamResultActionMenuProps) => {
+  const [open, setOpen] = useState(false)
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const calculatePosition = useCallback(() => {
+    if (!buttonRef.current) return
+
+    const rect = buttonRef.current.getBoundingClientRect()
+    const menuHeight = 176
+    const menuWidth = 210
+    const openUpward = window.innerHeight - rect.bottom < menuHeight + 8
+
+    setMenuStyle({
+      position: 'fixed',
+      right: window.innerWidth - rect.right,
+      top: openUpward ? rect.top - menuHeight - 4 : rect.bottom + 4,
+      width: menuWidth,
+      zIndex: 9999,
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false)
+      }
+    }
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+
+    const updatePosition = () => calculatePosition()
+    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('keydown', handleEscape)
+    window.addEventListener('scroll', updatePosition, true)
+    window.addEventListener('resize', updatePosition)
+
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('keydown', handleEscape)
+      window.removeEventListener('scroll', updatePosition, true)
+      window.removeEventListener('resize', updatePosition)
+    }
+  }, [open, calculatePosition])
+
+  const runAction = (action: () => void) => {
+    action()
+    setOpen(false)
+  }
+
+  const rowId = examResultRowId(examResult)
+  const studentId = examResultStudentId(examResult)
+  const examId = examResultExamId(examResult)
+
+  return (
+    <div className="flex justify-center">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label="Exam result actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) calculatePosition()
+          setOpen((previous) => !previous)
+        }}
+        className="rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+        title="Actions"
+      >
+        <MoreVertical size={18} className="text-gray-600 dark:text-gray-300" />
+      </button>
+
+      {open && (
+        <div
+          ref={menuRef}
+          role="menu"
+          style={menuStyle}
+          className="rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+        >
+          {canEdit && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!rowId}
+              onClick={() => runAction(() => onEdit(examResult))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+            >
+              <Edit size={14} /> Edit
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!rowId}
+              onClick={() => runAction(() => onDelete(examResult))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-red-400 dark:hover:bg-gray-700"
+            >
+              <Trash size={14} /> Delete
+            </button>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!studentId || !examId}
+            onClick={() => runAction(() => onPrintSchoolMarksheet(examResult))}
+            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <Printer size={14} /> School marksheet
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!studentId || !examId}
+            onClick={() => runAction(() => onPrintGradeSheet(examResult))}
+            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <Printer size={14} /> Grade sheet
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // Custom component to fetch and display student name by ID
 const StudentNameCell = ({ studentId }: { studentId: string | undefined }) => {
   const { data: studentData, isLoading } = useGetStudentById(studentId || '')
@@ -103,26 +255,7 @@ const AllExamResultForm = () => {
   const { menuStatus } = usePermissions()
   const { canEdit, canDelete, canAdd } = useMenuPermissionData(menuStatus)
   const [selectedId, setSelectedId] = useState<string>('')
-
-  // State for storing student data for filter dropdown
-  const [studentOptions, setStudentOptions] = useState<IStudent[]>([])
-  const [isLoadingStudents, setIsLoadingStudents] = useState(false)
-
-  // Edit button element
-  const editButtonElement = (id: string) => {
-    return (
-      <ButtonElement
-        icon={<Edit size={14} />}
-        type="button"
-        text=""
-        onClick={() => {
-          setShowExamResults(true)
-          setSelectedId(id)
-        }}
-        className="!text-xs font-bold !bg-teal-500"
-      />
-    )
-  }
+  const [deleteTarget, setDeleteTarget] = useState<ApiExamResultRow | null>(null)
 
   const query = `?pageSize=${paginationParams.pageSize}&pageIndex=${paginationParams.pageIndex}&IsPagination=${paginationParams.isPagination}`
   const [params, setParams] = useState('')
@@ -309,10 +442,10 @@ const AllExamResultForm = () => {
   const handleDelete = async (id: string) => {
     try {
       await deleteExamResult.mutateAsync(id)
-      toast.success('User deleted successfully!')
+      toast.success('Exam result deleted successfully!')
       refetch()
     } catch {
-      toast.error('Error deleting user.')
+      toast.error('Error deleting exam result.')
     }
   }
 
@@ -323,26 +456,6 @@ const AllExamResultForm = () => {
     setSelectedStudentId('')
     form.reset()
   }
-
-  // Function to load student options for filter dropdown
-  // You'll need to get unique student IDs from examResultRows
-  useEffect(() => {
-    const loadStudentOptions = async () => {
-      const uniqueStudentIds = [
-        ...new Set(
-          examResultRows.map((row) => examResultStudentId(row)).filter(Boolean)
-        ),
-      ]
-
-      setIsLoadingStudents(true)
-      // This is a limitation - you might want to create a separate API endpoint
-      // to get students by multiple IDs, or keep using getAllStudentsV2 for the filter
-      // For now, we'll keep the filter simple or you can implement batch fetching
-      setIsLoadingStudents(false)
-    }
-
-    loadStudentOptions()
-  }, [examResultRows])
 
   return (
     <>
@@ -491,54 +604,36 @@ const AllExamResultForm = () => {
                           </td>
                           <td className="px-2 md:px-4">{ExamResult.remarks}</td>
                           <td className="py-3 px-4">
-                            <div className="flex justify-center gap-2">
-                              {/* First Print Button - Opens SchoolMarkSheet */}
-                              <ButtonElement
-                                icon={<Printer size={14} />}
-                                text=""
-                                type="button"
-                                onClick={() => {
-                                  setShowStudentPrint(true)
-                                  setSelectedExamId(eid ?? null)
-                                  setSelectedStudent(sid ?? '')
-                                }}
-                                className="!text-xs !bg-blue-500 hover:!bg-blue-600"
-                              />
-
-                              <ButtonElement
-                                icon={<Printer size={14} />}
-                                text=""
-                                type="button"
-                                onClick={() => {
-                                  setShowStudentPrintSecond(true)
-                                  setSelectedExamId(eid ?? null)
-                                  setSelectedStudent(sid ?? '')
-                                }}
-                                className="!text-xs !bg-blue-500 hover:!bg-blue-600"
-                              />
-
-                              {/* Edit Button - Conditional */}
-                              {canEdit && (
-                                <EditButton
-                                  button={editButtonElement(
-                                    examResultRowId(ExamResult) ?? ''
-                                  )}
-                                />
-                              )}
-
-                              {/* Delete Button - Conditional */}
-                              {canDelete && (
-                                <DeleteButton
-                                  onConfirm={() =>
-                                    handleDelete(
-                                      examResultRowId(ExamResult) ?? ''
-                                    )
-                                  }
-                                  headerText={<Trash />}
-                                  content="Are you sure you want to delete this ExamResult?"
-                                />
-                              )}
-                            </div>
+                            <ExamResultActionMenu
+                              examResult={ExamResult}
+                              canEdit={canEdit}
+                              canDelete={canDelete}
+                              onEdit={(selectedExamResult) => {
+                                setSelectedId(
+                                  examResultRowId(selectedExamResult) ?? ''
+                                )
+                                setShowExamResults(true)
+                              }}
+                              onDelete={setDeleteTarget}
+                              onPrintSchoolMarksheet={(selectedExamResult) => {
+                                setSelectedExamId(
+                                  examResultExamId(selectedExamResult) ?? null
+                                )
+                                setSelectedStudent(
+                                  examResultStudentId(selectedExamResult) ?? ''
+                                )
+                                setShowStudentPrint(true)
+                              }}
+                              onPrintGradeSheet={(selectedExamResult) => {
+                                setSelectedExamId(
+                                  examResultExamId(selectedExamResult) ?? null
+                                )
+                                setSelectedStudent(
+                                  examResultStudentId(selectedExamResult) ?? ''
+                                )
+                                setShowStudentPrintSecond(true)
+                              }}
+                            />
                           </td>
                         </tr>
                       )
@@ -653,6 +748,14 @@ const AllExamResultForm = () => {
               onClose={() => setShowExamResults(false)}
             />
           )}
+          <DeleteComponents
+            visible={Boolean(deleteTarget)}
+            id={deleteTarget ? examResultRowId(deleteTarget) ?? '' : ''}
+            title="Delete Exam Result"
+            description="Are you sure you want to delete this ExamResult?"
+            onClose={() => setDeleteTarget(null)}
+            onConfirm={handleDelete}
+          />
           <AddExamResult
             visible={addModal}
             onClose={() => setAddModal(false)}

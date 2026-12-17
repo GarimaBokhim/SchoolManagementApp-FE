@@ -6,8 +6,22 @@ import toast from 'react-hot-toast'
 import { ButtonElement } from '@/components/Buttons/ButtonElement'
 import StudentIDCard from './printstudentcard'
 
-export const PrintIDCardButton = ({ StudentId }: { StudentId: string }) => {
-  const [showModal, setShowModal] = useState(false)
+type PrintIDCardButtonProps = {
+  StudentId: string
+  isOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+  showTrigger?: boolean
+}
+
+export const PrintIDCardButton = ({
+  StudentId,
+  isOpen,
+  onOpenChange,
+  showTrigger = true,
+}: PrintIDCardButtonProps) => {
+  const [internalShowModal, setInternalShowModal] = useState(false)
+  const showModal = isOpen ?? internalShowModal
+  const setShowModal = onOpenChange ?? setInternalShowModal
   const cardRef = useRef<HTMLDivElement>(null)
 
   const handleDirectPrint = () => {
@@ -72,13 +86,15 @@ export const PrintIDCardButton = ({ StudentId }: { StudentId: string }) => {
 
   return (
     <>
-      <ButtonElement
-        icon={<Printer size={18} />}
-        type="button"
-        text=""
-        onClick={() => setShowModal(true)}
-        className="!text-xs !bg-purple-500 hover:!bg-purple-600 py-[0.6rem] px-2 pl-3"
-      />
+      {showTrigger && (
+        <ButtonElement
+          icon={<Printer size={18} />}
+          type="button"
+          text=""
+          onClick={() => setShowModal(true)}
+          className="!text-xs !bg-purple-500 hover:!bg-purple-600 py-[0.6rem] px-2 pl-3"
+        />
+      )}
 
       {showModal && (
         <div

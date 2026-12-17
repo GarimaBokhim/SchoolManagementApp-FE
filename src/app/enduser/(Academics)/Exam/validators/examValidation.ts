@@ -6,7 +6,8 @@ export type ValidationError = {
 };
 
 export function validateExamSubjects(
-  subjects: IExam["examSubjects"]
+  subjects: IExam["examSubjects"],
+  practicalMarksMax = 25
 ): ValidationError[] {
   const errors: ValidationError[] = [];
 
@@ -31,13 +32,13 @@ export function validateExamSubjects(
         value: Number(subject.fullMarksPr),
         field: `examSubjects.${index}.fullMarksPr`,
         label: "Practical Full Marks",
-        max: 25,
+        max: practicalMarksMax,
       },
       {
         value: Number(subject.passMarksPr),
         field: `examSubjects.${index}.passMarksPr`,
         label: "Practical Pass Marks",
-        max: 25,
+        max: practicalMarksMax,
       },
     ];
 
@@ -61,7 +62,7 @@ export function validateExamSubjects(
     }
 
     if (
-      Number(subject.passMarksPr) <= 25 &&
+      Number(subject.passMarksPr) <= practicalMarksMax &&
       Number(subject.passMarksPr) > Number(subject.fullMarksPr)
     ) {
       errors.push({

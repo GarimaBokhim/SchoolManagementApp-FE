@@ -29,7 +29,6 @@ const toDateInputValue = (value?: string | Date) => {
 };
 
 const AddExamForm = ({ form, onClose, ExamId }: Props) => {
-  useExamValidation(form);
   const addExam = useAddExam();
   const editExam = useEditExam();
   const { data: examData } = useGetExamById(ExamId ?? "");
@@ -37,6 +36,13 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
   const { data: allClass } = useFilterClassByDate("?IsPagination=false");
 
   const [selectedClass, setSelectedClass] = useState<string>("");
+  const selectedClassName = allClass?.Items?.find(
+    (classItem) => classItem.id === selectedClass
+  )?.name;
+  const classLevel = selectedClassName?.match(/\d+/)?.[0];
+  const practicalMarksMax =
+    classLevel !== undefined && Number(classLevel) <= 8 ? 50 : 25;
+  useExamValidation(form, practicalMarksMax);
   const isEdit = Boolean(ExamId);
 
   useEffect(() => {
@@ -104,7 +110,10 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
   const onSubmit: SubmitHandler<IExam> = async (data) => {
     clearError();
 
-    const errors = validateExamSubjects(data.examSubjects);
+    const errors = validateExamSubjects(
+      data.examSubjects,
+      practicalMarksMax
+    );
 
     if (errors.length) {
       errors.forEach(({ field, message }) => {
@@ -293,7 +302,7 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
                     type="number"
                     step="0.01"
                     min={0}
-                    max={25}
+                    max={practicalMarksMax}
                     placeholder="0.00"
                   />
 
@@ -304,7 +313,7 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
                     type="number"
                     step="0.01"
                     min={0}
-                    max={25}
+                    max={practicalMarksMax}
                     placeholder="0.00"
                   />
                 </div>
