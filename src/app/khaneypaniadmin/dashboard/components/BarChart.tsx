@@ -21,6 +21,7 @@ import {
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTheme } from "@/context/Theme/ThemeContext";
+import { useTranslation } from "react-i18next";
 
 const mode = [
     { id: 1, name: "Attendance" },
@@ -34,6 +35,7 @@ const time = [
     { id: 4, name: "This Year" },
 ];
 export default function BarChartSection() {
+    const { t } = useTranslation("dashboard");
     const [selectedMode, setSelectedMode] = useState(mode[0]);
     const [selectedTime, setSelectedTime] = useState(time[0]);
     const chartData = useMemo(() => {
@@ -141,13 +143,50 @@ export default function BarChartSection() {
     }, [selectedMode, selectedTime]);
     const { theme } = useTheme();
     const barColor = theme === "dark" ? "#b0c2d5" : "#000000";
+    const modeKeys: Record<string, string> = {
+      Attendance: "activity.attendance",
+      Revenue: "activity.revenue",
+      Income: "activity.income",
+    };
+    const timeKeys: Record<string, string> = {
+      Today: "activity.today",
+      "This week": "activity.thisWeek",
+      "This Month": "activity.thisMonth",
+      "This Year": "activity.thisYear",
+    };
+    const periodKeys: Record<string, string> = {
+      "10 AM": "10am",
+      "12 PM": "12pm",
+      "2 PM": "2pm",
+      "4 PM": "4pm",
+      Mon: "mon",
+      Tue: "tue",
+      Wed: "wed",
+      Thu: "thu",
+      Fri: "fri",
+      "Week 1": "week1",
+      "Week 2": "week2",
+      "Week 3": "week3",
+      "Week 4": "week4",
+      Q1: "q1",
+      Q2: "q2",
+      Q3: "q3",
+      Q4: "q4",
+    };
+    const localizedChartData = chartData.map((item) => ({
+      ...item,
+      name: periodKeys[item.name]
+        ? t(`activity.periods.${periodKeys[item.name]}`)
+        : item.name,
+    }));
+    const selectedModeLabel = t(modeKeys[selectedMode.name]);
 
     return (
         <div className="w-full lg:flex-2  text-text rounded-lg shadow-md p-4 pr-8 border border-[#035BBA] h-full dark:bg-[#171717]">
             <div className="h-[10%]">
                 <Listbox value={selectedMode} onChange={setSelectedMode}>
                     <ListboxButton className="flex space-x-1 justify-center items-center float-left ml-4 border-1 border-[#035BBA] px-3 py-1 rounded text-[#035BBA] font-normal text-sm focus:not-data-focus:outline-none data-focus:outline-2 data-focus:-outline-offset-2 data-focus:outline-white/25">
-                        <div>{selectedMode.name}</div>
+                        <div>{selectedModeLabel}</div>
                         <ChevronDown className="group pointer-events-none size-4 fill-white/60" />
                     </ListboxButton>
                     <ListboxOptions
@@ -160,15 +199,15 @@ export default function BarChartSection() {
                                 value={mode}
                                 className="data-focus:bg-[#CCE3FC] rounded px-6 justify-center flex shadow-2xl cursor-pointer text-text text-sm p-1 "
                             >
-                                {mode.name}
+                                {t(modeKeys[mode.name])}
                             </ListboxOption>
                         ))}
                     </ListboxOptions>
                 </Listbox>
-                <span className="m-5">Chart</span>
+                <span className="m-5">{t("dashboardOverview.chart")}</span>
                 <Listbox value={selectedTime} onChange={setSelectedTime}>
                     <ListboxButton className=" float-right flex space-x-1 justify-center items-center border-1 border-[#035BBA] px-3 py-1 rounded text-[#035BBA] font-normal text-sm focus:not-data-focus:outline-none data-focus:outline-2 data-focus:-outline-offset-2 data-focus:outline-white/25">
-                        <div>{selectedTime.name}</div>
+                        <div>{t(timeKeys[selectedTime.name])}</div>
                         <ChevronDown className="group pointer-events-none size-4 fill-white/60" />
                     </ListboxButton>
                     <ListboxOptions anchor="bottom" className="mt-2 shadow-xl bg-white">
@@ -178,7 +217,7 @@ export default function BarChartSection() {
                                 value={time}
                                 className="data-focus:bg-[#CCE3FC] rounded px-6 justify-center flex shadow-2xl cursor-pointer text-text text-sm p-1 "
                             >
-                                {time.name}
+                                {t(timeKeys[time.name])}
                             </ListboxOption>
                         ))}
                     </ListboxOptions>
@@ -189,13 +228,13 @@ export default function BarChartSection() {
                     className=" h-[90%] w-full"
                     config={{
                         value: {
-                            label: selectedMode.name,
+                            label: selectedModeLabel,
                             color: "hsl(var(--chart-1))",
                         },
                     }}
                 >
                     <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={chartData}>
+                        <BarChart data={localizedChartData}>
                             <CartesianGrid strokeDasharray="3 3" />
                             <XAxis dataKey="name" />
                             <YAxis />

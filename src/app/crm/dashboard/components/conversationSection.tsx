@@ -2,9 +2,10 @@
 "use client";
 import React from "react";
 import { Users, TrendingUp, FileText, GraduationCap, Calendar, CheckCircle } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 interface ConversionMetric {
-  label: string;
+  labelKey: string;
   count: number;
   icon: React.ElementType;
   color: string;
@@ -12,10 +13,11 @@ interface ConversionMetric {
 }
 
 const ConversionsSection: React.FC = () => {
+  const { t } = useTranslation("dashboard");
   const conversionMetrics: ConversionMetric[] = [
-    { label: "Total Applicants", count: 328, icon: Users, color: "#0A53C3", change: 12 },
-    { label: "Visa Processing", count: 156, icon: FileText, color: "#10B981", change: -5 },
-    { label: "Class Enrollments", count: 892, icon: GraduationCap, color: "#8B5CF6", change: 8 },
+    { labelKey: "crm.totalApplicants", count: 328, icon: Users, color: "#0A53C3", change: 12 },
+    { labelKey: "crm.visaProcessing", count: 156, icon: FileText, color: "#10B981", change: -5 },
+    { labelKey: "crm.stats.classEnrollments", count: 892, icon: GraduationCap, color: "#8B5CF6", change: 8 },
   ];
 
   return (
@@ -28,7 +30,7 @@ const ConversionsSection: React.FC = () => {
             style={{ backgroundColor: "#0A53C3" }}
           />
           <h3 className="text-base font-semibold text-gray-900 dark:text-white">
-            Conversions
+            {t("crm.conversions")}
           </h3>
         </div>
       </div>
@@ -49,7 +51,7 @@ const ConversionsSection: React.FC = () => {
             <h4 className="text-base font-bold text-gray-900 dark:text-white">
               Sanjog Dhakal
             </h4>
-            <p className="text-xs text-gray-500 dark:text-gray-400">User • Agent</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{t("crm.userAgent")}</p>
           </div>
           <button
             className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all duration-150 hover:scale-105"
@@ -57,7 +59,7 @@ const ConversionsSection: React.FC = () => {
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#C2D5F5")}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#EBF1FB")}
           >
-            View As
+            {t("crm.viewAs")}
           </button>
         </div>
 
@@ -90,7 +92,7 @@ const ConversionsSection: React.FC = () => {
                 <p className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
                   {metric.count.toLocaleString()}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{metric.label}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{t(metric.labelKey)}</p>
               </div>
             );
           })}
@@ -101,13 +103,13 @@ const ConversionsSection: React.FC = () => {
           <div className="flex items-center gap-2">
             <Calendar className="h-3.5 w-3.5 text-gray-400" />
             <span className="text-xs text-gray-500 dark:text-gray-400">
-              This Month: +24%
+              {t("crm.thisMonth")}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <TrendingUp className="h-3.5 w-3.5 text-gray-400" />
             <span className="text-xs text-gray-500 dark:text-gray-400">
-              Conversion Rate: 18.5%
+              {t("crm.conversionRate")}
             </span>
           </div>
         </div>

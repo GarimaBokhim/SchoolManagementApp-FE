@@ -3,9 +3,15 @@
 import { useGetSchoolById } from "@/app/admin/Setup/School/hooks";
 import { LocateIcon, Mail, Phone } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { getIntlLocale } from "@/components/translate/locale";
+import { transliterateNepali } from "@/components/translate/transliterateNepali";
+import DashboardGreeting from "@/components/dashboard/DashboardGreeting";
 
 type Props = {
   schoolId: string;
+  username?: string;
+  role?: string;
 };
 
 /**
@@ -72,7 +78,10 @@ const resolveImageUrl = (
 
 export default function SchoolInfoCard({
   schoolId,
+  username,
+  role,
 }: Props) {
+  const { t, i18n } = useTranslation("dashboard");
   const [logoFailed, setLogoFailed] = useState(false);
   const {
     data: schoolData,
@@ -82,6 +91,16 @@ export default function SchoolInfoCard({
   const logoUrl = resolveImageUrl(
     schoolData?.imageUrl
   );
+  const establishedYear = new Intl.NumberFormat(getIntlLocale(i18n.language), {
+    useGrouping: false,
+  }).format(2065);
+  const localizeSchoolValue = (value?: string | null) => {
+    if (!value) return "—";
+    return i18n.language.startsWith("ne")
+      ? transliterateNepali(value)
+      : value;
+  };
+  const schoolName = localizeSchoolValue(schoolData?.name);
 
 
 
@@ -103,28 +122,28 @@ export default function SchoolInfoCard({
 
   return (
     <section className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-5 text-white shadow-md dark:from-slate-800 dark:to-slate-800 sm:p-6">
-      <div className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-x-5">
+      <div className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-x-5 md:grid-cols-[6rem_minmax(0,1fr)] xl:grid-cols-[6rem_minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/30 bg-white/15 p-1 sm:h-24 sm:w-24 md:row-span-2">
           {logoUrl && !logoFailed ? (
             <img
               src={logoUrl}
-              alt="School Logo"
+              alt={t("school.logoAlt")}
               className="h-full w-full rounded-full object-cover"
               onError={() => setLogoFailed(true)}
             />
           ) : (
             <span className="text-2xl font-bold tracking-wide text-white">
-              {schoolData?.shortName?.charAt(0) ?? "S"}
+              {schoolName === "—" ? "S" : schoolName.charAt(0)}
             </span>
           )}
         </div>
 
         <div className="min-w-0 flex-1">
           <h2 className="break-words text-2xl font-bold tracking-tight sm:text-[28px]">
-            {schoolData?.name ?? "—"}
+            {schoolName}
 
             <span className="mt-2 inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-blue-50 sm:ml-3 sm:mt-0 sm:align-middle">
-              Estd 2065 BS
+              {t("school.established", { year: establishedYear })}
             </span>
           </h2>
 
@@ -134,7 +153,7 @@ export default function SchoolInfoCard({
           <div className="flex min-w-0 items-center gap-2">
             <LocateIcon className="h-4 w-4 shrink-0 text-blue-100" />
             <span className="break-words text-base font-medium leading-5 text-white/95">
-              {schoolData?.address ?? "—"}
+              {localizeSchoolValue(schoolData?.address)}
             </span>
           </div>
 
@@ -152,6 +171,12 @@ export default function SchoolInfoCard({
             </span>
           </div>
         </div>
+
+        <DashboardGreeting
+          username={username}
+          role={role}
+          className="col-span-2 justify-start border-t border-white/20 pt-3 md:col-start-1 xl:col-span-1 xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:self-center xl:border-l xl:border-t-0 xl:pt-1 xl:pl-4"
+        />
       </div>
     </section>
   );

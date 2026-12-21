@@ -1,6 +1,7 @@
 import React from "react";
 import { Globe } from "lucide-react";
 import { destinations } from "../data/mock_data";
+import { useTranslation } from "react-i18next";
 
 interface Destination {
   country: string;
@@ -9,6 +10,7 @@ interface Destination {
 }
 
 const StudentDestinations: React.FC = () => {
+  const { t } = useTranslation("dashboard");
   const maxStudents = Math.max(...destinations.map((d: Destination) => d.students));
 
   return (
@@ -21,7 +23,7 @@ const StudentDestinations: React.FC = () => {
             style={{ backgroundColor: "#0A53C3" }}
           />
           <h3 className="text-base font-semibold text-gray-900 dark:text-white">
-            Student Destinations
+            {t("crm.studentDestinations")}
           </h3>
         </div>
         <Globe className="h-4 w-4" style={{ color: "#0A53C3" }} />
@@ -38,14 +40,14 @@ const StudentDestinations: React.FC = () => {
                     className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${dest.color}`}
                   />
                   <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {dest.country}
+                    {t(`crm.countries.${dest.country}`, { defaultValue: dest.country })}
                   </span>
                   <span className="text-xs text-gray-400 dark:text-gray-500 hidden sm:inline">
-                    Popular
+                    {t("crm.popular")}
                   </span>
                 </div>
                 <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">
-                  {dest.students} students
+                  {t("crm.studentsCount", { count: dest.students })}
                 </span>
               </div>
 

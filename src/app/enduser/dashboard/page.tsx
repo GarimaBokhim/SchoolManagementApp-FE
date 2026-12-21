@@ -3,7 +3,7 @@ import Dashboard from "./page/Dashboard";
 
 export default function DashboardPageEndUser() {
   return (
-    <LayoutWrapper title="Dashboard">
+    <LayoutWrapper title="Dashboard" showLanguageToggle>
       <Dashboard />
     </LayoutWrapper>
   );

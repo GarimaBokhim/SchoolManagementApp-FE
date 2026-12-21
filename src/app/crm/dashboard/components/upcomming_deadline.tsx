@@ -2,6 +2,7 @@
 import React from "react";
 import { Calendar, AlertCircle, Clock, CheckCircle } from "lucide-react";
 import { deadlines } from "../data/mock_data";
+import { useTranslation } from "react-i18next";
 
 type DeadlineStatus = "urgent" | "warning" | "done";
 
@@ -26,25 +27,26 @@ const statusConfig: Record<
     iconClass: "text-red-500 dark:text-red-400",
     badgeClass:
       "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 border border-red-200 dark:border-red-800",
-    label: "Urgent",
+    label: "crm.urgent",
   },
   warning: {
     icon: Clock,
     iconClass: "text-amber-500 dark:text-amber-400",
     badgeClass:
       "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800",
-    label: "Warning",
+    label: "crm.warning",
   },
   done: {
     icon: CheckCircle,
     iconClass: "text-emerald-500 dark:text-emerald-400",
     badgeClass:
       "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800",
-    label: "Done",
+    label: "crm.done",
   },
 };
 
 const UpcomingDeadlines: React.FC = () => {
+  const { t } = useTranslation("dashboard");
   return (
     <div className="bg-white dark:bg-[#161B27] rounded-xl shadow-sm border border-gray-200 dark:border-[#1E2A3E] p-6 transition-colors duration-300">
       {/* Header */}
@@ -55,7 +57,7 @@ const UpcomingDeadlines: React.FC = () => {
             style={{ backgroundColor: "#0A53C3" }}
           />
           <h3 className="text-base font-semibold text-gray-900 dark:text-white">
-            Upcoming Deadlines
+            {t("crm.upcomingDeadlines")}
           </h3>
         </div>
         <Calendar className="h-4 w-4" style={{ color: "#0A53C3" }} />
@@ -80,7 +82,7 @@ const UpcomingDeadlines: React.FC = () => {
 
               {/* Program */}
               <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
-                {deadline.program} Program
+                {t(`crm.deadlinePrograms.${deadline.program}`, { defaultValue: deadline.program })} {t("crm.program")}
               </p>
 
               {/* Deadline & badge */}
@@ -91,7 +93,7 @@ const UpcomingDeadlines: React.FC = () => {
                 <span
                   className={`text-xs px-2 py-0.5 rounded-full font-medium ${cfg.badgeClass}`}
                 >
-                  {cfg.label}
+                  {t(cfg.label)}
                 </span>
               </div>
             </div>

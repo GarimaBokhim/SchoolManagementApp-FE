@@ -10,7 +10,7 @@ import toast from "react-hot-toast";
 import useErrorHandler from "@/components/helpers/ErrorHandling";
 import { AppCombobox } from "@/components/Input/ComboBox";
 import { useState, useEffect } from "react";
-import { useFilterClassByDate } from "../../Class/hooks";
+import { useGetAllClass } from "../../Class/hooks";
 import { useGetSubjectByClassId } from "../../Subject/hooks";
 import { validateExamSubjects } from "../validators/examValidation";
 import { useExamValidation } from "../hooks/useExamValidation";
@@ -33,15 +33,16 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
   const editExam = useEditExam();
   const { data: examData } = useGetExamById(ExamId ?? "");
   const { handleError, clearError } = useErrorHandler();
-  const { data: allClass } = useFilterClassByDate("?IsPagination=false");
+  const { data: allClass } = useGetAllClass("?IsPagination=false");
 
   const [selectedClass, setSelectedClass] = useState<string>("");
-  const selectedClassName = allClass?.Items?.find(
+  const selectedClassSymbol = allClass?.Items?.find(
     (classItem) => classItem.id === selectedClass
-  )?.name;
-  const classLevel = selectedClassName?.match(/\d+/)?.[0];
+  )?.classSymbol;
   const practicalMarksMax =
-    classLevel !== undefined && Number(classLevel) <= 8 ? 50 : 25;
+    selectedClassSymbol !== undefined && Number(selectedClassSymbol) <= 11
+      ? 50
+      : 25;
   useExamValidation(form, practicalMarksMax);
   const isEdit = Boolean(ExamId);
 

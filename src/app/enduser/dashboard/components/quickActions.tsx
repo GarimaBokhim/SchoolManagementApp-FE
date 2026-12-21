@@ -13,8 +13,10 @@ import AddStudentForm from "../../(StudentManagement)/Student/_components/AddStu
 import { IStudent } from "../../(StudentManagement)/Student/types/IStudents";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "react-i18next";
 
 const QuickActions = () => {
+  const { t } = useTranslation("dashboard");
   const form = useForm<IStudent>();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const router = useRouter();
@@ -22,42 +24,42 @@ const QuickActions = () => {
   const actions = [
     {
       icon: Plus,
-      label: "Add Student",
+      label: t("quickActions.addStudent"),
       color: "bg-blue-100 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300",
       route: null, // Modal opens instead of navigation
       onClick: () => setIsAddModalOpen(true),
     },
     {
       icon: CreditCard,
-      label: "School Fee",
+      label: t("quickActions.schoolFee"),
       color: "bg-teal-100 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300",
       route: "/enduser/schoolFee",
       onClick: () => router.push("/enduser/schoolFee"),
     },
     {
       icon: FileText,
-      label: "Attendance Report",
+      label: t("quickActions.attendanceReport"),
       color: "bg-violet-100 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300",
       route: "/enduser/attendanceReport",
       onClick: () => router.push("/enduser/attendanceReport"),
     },
     {
       icon: Calendar,
-      label: "Exams",
+      label: t("quickActions.exams"),
       color: "bg-amber-100 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300",
       route: "/enduser/Exam",
       onClick: () => router.push("/enduser/Exam"),
     },
     {
       icon: CalendarDays,
-      label: "Events",
+      label: t("quickActions.events"),
       color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300",
       route: "/enduser/miscellaneous/Events",
       onClick: () => router.push("/enduser/miscellaneous/Events"),
     },
     {
       icon: Users,
-      label: "Students List",
+      label: t("quickActions.studentsList"),
       color: "bg-rose-100 text-rose-700 dark:bg-rose-400/10 dark:text-rose-300",
       route: "/enduser/Student",
       onClick: () => router.push("/enduser/Student"),
@@ -67,7 +69,7 @@ const QuickActions = () => {
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
-        Quick actions
+        {t("quickActions.title")}
       </h2>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">

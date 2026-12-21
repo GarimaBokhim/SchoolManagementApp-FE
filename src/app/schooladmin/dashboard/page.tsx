@@ -3,7 +3,7 @@ import Dashboard from "./components/Dashboard";
 
 export default function DashboardPageForAdmin() {
   return (
-    <LayoutWrapper title="Dashboard">
+    <LayoutWrapper title="Dashboard" showLanguageToggle>
       <Dashboard />
     </LayoutWrapper>
   );

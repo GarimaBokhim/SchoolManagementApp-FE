@@ -23,6 +23,7 @@ import DeleteComponents from '@/components/DeleteComponent/DeleteComponents'
 import { useGetAllExams } from '../../Exam/hooks'
 import SchoolMarkSheet from './SchoolMarkSheet'
 import SchoolMarkSheetSecond from './SchoolMarkSheetSecond'
+import NewGradeSheet from './NewGradeSheet'
 import { IStudent } from '@/app/enduser/(StudentManagement)/Student/types/IStudents'
 import { useGetStudentById } from '@/app/enduser/(StudentManagement)/Student/hooks' // Changed import
 
@@ -79,6 +80,7 @@ interface ExamResultActionMenuProps {
   onDelete: (examResult: ApiExamResultRow) => void
   onPrintSchoolMarksheet: (examResult: ApiExamResultRow) => void
   onPrintGradeSheet: (examResult: ApiExamResultRow) => void
+  onPrintNewGradeSheet: (examResult: ApiExamResultRow) => void
 }
 
 const ExamResultActionMenu = ({
@@ -89,6 +91,7 @@ const ExamResultActionMenu = ({
   onDelete,
   onPrintSchoolMarksheet,
   onPrintGradeSheet,
+  onPrintNewGradeSheet,
 }: ExamResultActionMenuProps) => {
   const [open, setOpen] = useState(false)
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
@@ -99,7 +102,7 @@ const ExamResultActionMenu = ({
     if (!buttonRef.current) return
 
     const rect = buttonRef.current.getBoundingClientRect()
-    const menuHeight = 176
+    const menuHeight = 220
     const menuWidth = 210
     const openUpward = window.innerHeight - rect.bottom < menuHeight + 8
 
@@ -218,6 +221,15 @@ const ExamResultActionMenu = ({
           >
             <Printer size={14} /> Grade sheet
           </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!studentId || !examId}
+            onClick={() => runAction(() => onPrintNewGradeSheet(examResult))}
+            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <Printer size={14} /> New Grade Sheet
+          </button>
         </div>
       )}
     </div>
@@ -263,6 +275,7 @@ const AllExamResultForm = () => {
 
   const [showStudentPrint, setShowStudentPrint] = useState(false)
   const [showStudentPrintSecond, setShowStudentPrintSecond] = useState(false)
+  const [showNewGradeSheet, setShowNewGradeSheet] = useState(false)
   const [showBulkPrint, setShowBulkPrint] = useState(false)
   const [bulkPrintFormat, setBulkPrintFormat] = useState<'school' | 'grade'>(
     'school'
@@ -273,6 +286,9 @@ const AllExamResultForm = () => {
   const bulkPrintRef = useRef<HTMLDivElement>(null)
   const [selectedStudent, setSelectedStudent] = useState<string | null>('')
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null)
+  const [selectedExamResultId, setSelectedExamResultId] = useState<
+    string | undefined
+  >()
 
   const handleSubmit = useForm<SearchParam>({
     defaultValues: {},
@@ -633,6 +649,18 @@ const AllExamResultForm = () => {
                                 )
                                 setShowStudentPrintSecond(true)
                               }}
+                              onPrintNewGradeSheet={(selectedExamResult) => {
+                                setSelectedExamId(
+                                  examResultExamId(selectedExamResult) ?? null
+                                )
+                                setSelectedStudent(
+                                  examResultStudentId(selectedExamResult) ?? ''
+                                )
+                                setSelectedExamResultId(
+                                  examResultRowId(selectedExamResult)
+                                )
+                                setShowNewGradeSheet(true)
+                              }}
                             />
                           </td>
                         </tr>
@@ -739,6 +767,14 @@ const AllExamResultForm = () => {
               studentId={selectedStudent}
               examId={selectedExamId}
               onClose={() => setShowStudentPrintSecond(false)}
+            />
+          )}
+          {showNewGradeSheet && selectedStudent && selectedExamId && (
+            <NewGradeSheet
+              studentId={selectedStudent}
+              examId={selectedExamId}
+              examResultId={selectedExamResultId}
+              onClose={() => setShowNewGradeSheet(false)}
             />
           )}
           {showExamResults && selectedId && (

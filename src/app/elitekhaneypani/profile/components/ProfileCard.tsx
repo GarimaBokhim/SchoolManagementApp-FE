@@ -6,6 +6,7 @@ import { SchoolProfile } from "../types/profile.types";
 import { getRoleFromToken, useUpdateProfilePicture } from "../hooks/useProfile";
 import { useLanguage } from "../../context/LanguageContext";
 import { toDevanagariDigits } from "../../utils/format";
+import DashboardGreeting from "@/components/dashboard/DashboardGreeting";
 
 const resolveImageUrl = (url?: string | null): string | null => {
     if (!url || url === "-" || url === "string" || url.trim() === "") return null;
@@ -56,6 +57,7 @@ export const ProfileCard = ({ profile, isLoading }: ProfileCardProps) => {
 
     return (
         <section className="rounded-xl bg-gradient-to-br from-[#035BBA] to-[#4788CD] p-6 text-white">
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-center">
             <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
                     <h1 className="truncate text-xl font-bold">{displayName ?? "EliteKhaneyPani"}</h1>
@@ -113,6 +115,11 @@ export const ProfileCard = ({ profile, isLoading }: ProfileCardProps) => {
                     )}
                 </div>
                 <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+            </div>
+            <DashboardGreeting
+                language={lang === "np" ? "ne" : "en"}
+                className="justify-start border-t border-white/20 pt-4 lg:border-l lg:border-t-0 lg:pt-2 lg:pl-5"
+            />
             </div>
         </section>
     );

@@ -3,6 +3,7 @@
 import React from 'react'
 import { LucideIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { useTranslation } from 'react-i18next'
 
 export interface StatItem {
   label: string
@@ -20,6 +21,19 @@ interface StatsCardProps {
 const StatsCard: React.FC<StatsCardProps> = ({ stat }) => {
   const Icon = stat.icon
   const router = useRouter()
+  const { t } = useTranslation('dashboard')
+  const statTranslationKeys: Record<string, string> = {
+    Visitors: 'crm.stats.visitors',
+    Appointments: 'crm.stats.appointments',
+    Applications: 'crm.stats.applications',
+    Leads: 'crm.stats.leads',
+    'Class Enrollments': 'crm.stats.classEnrollments',
+    'Visa Application': 'crm.stats.visaApplication',
+    Decision: 'crm.stats.decision',
+    Country: 'crm.stats.country',
+    Universities: 'crm.stats.universities',
+    Course: 'crm.stats.course',
+  }
 
   const handleClick = () => {
     if (stat.route) {
@@ -58,7 +72,9 @@ const StatsCard: React.FC<StatsCardProps> = ({ stat }) => {
       {/* Label & Count */}
       <div className="flex flex-col flex-1 min-w-0">
         <span className="text-xs font-medium text-gray-500 dark:text-gray-400 leading-tight truncate">
-          {stat.label}
+          {statTranslationKeys[stat.label]
+            ? t(statTranslationKeys[stat.label])
+            : stat.label}
         </span>
         <span className="text-2xl font-bold text-gray-900 dark:text-white mt-0.5 tabular-nums">
           {stat.count}

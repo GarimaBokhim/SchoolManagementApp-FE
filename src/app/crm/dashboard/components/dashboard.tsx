@@ -11,11 +11,14 @@ import ConversionsSection from './conversationSection'
 import AnnouncementsSection from './announcementSection'
 import { useRouter } from 'next/navigation'
 import SchoolInfoCard from './SchoolCard'
+import DashboardGreeting from '@/components/dashboard/DashboardGreeting'
+import { useTranslation } from 'react-i18next'
 
 const Dashboard: React.FC = () => {
   const [authChecked, setAuthChecked] = useState(false)
   const [schoolId, setSchoolId] = useState('')
   const router = useRouter()
+  const { t } = useTranslation('dashboard')
 
   // API stats — runs independently of auth check
   const { stats, isLoading: statsLoading } = useDashboardStats()
@@ -55,7 +58,7 @@ const Dashboard: React.FC = () => {
       <div className="bg-[#FBFBFB] dark:bg-[#0A0A0A] min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto" />
-          <p className="mt-4 text-gray-600 dark:text-gray-400">Loading dashboard...</p>
+          <p className="mt-4 text-gray-600 dark:text-gray-400">{t('loading')} {t('pageTitle').toLowerCase()}...</p>
         </div>
       </div>
     )
@@ -69,10 +72,17 @@ const Dashboard: React.FC = () => {
         {schoolId ? (
           <SchoolInfoCard schoolId={schoolId} />
         ) : (
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 text-center">
-            <p className="text-yellow-800 dark:text-yellow-200">
-              No school selected. Please select a school to view details.
-            </p>
+          <div className="space-y-4">
+            <div className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-6 text-white shadow-md">
+              <div className="grid grid-cols-1 lg:grid-cols-3">
+                <DashboardGreeting className="justify-start lg:col-start-3" />
+              </div>
+            </div>
+            <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 text-center">
+              <p className="text-yellow-800 dark:text-yellow-200">
+                {t('school.noSchoolSelected')}
+              </p>
+            </div>
           </div>
         )}
 

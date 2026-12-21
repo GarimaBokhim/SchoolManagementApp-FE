@@ -1,17 +1,21 @@
 import { LocateIcon, Mail, Phone } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { localizeSchoolText } from "@/components/translate/transliterateNepali";
 
 export default function SchoolInfoCard() {
+  const { t, i18n } = useTranslation("dashboard");
+  const language = i18n.language;
   return (
     <div className="relative bg-gradient-to-r from-green-900 to-green-500 text-white p-8 rounded-lg shadow-md">
       <h2 className="text-2xl font-bold">
-        RELIANCE ENGLISH SECONDARY SCHOOL
-        <span className="text-xs font-normal pl-2">(Estd 2065 BS)</span>
+        {localizeSchoolText("RELIANCE ENGLISH SECONDARY SCHOOL", language)}
+        <span className="text-xs font-normal pl-2">({t("school.established", { year: 2065 })})</span>
       </h2>
 
       <div className="mt-3 space-y-2 text-sm">
         <div className="flex items-center">
           <LocateIcon className="mr-3" />
-          Milkajung-7, Morang
+          {localizeSchoolText("Milkajung-7, Morang", language)}
         </div>
         <div className="flex items-center">
           <Mail className="mr-3" />

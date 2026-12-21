@@ -9,6 +9,7 @@ import { getDashboardSummary, getReadings, getHouseById } from "../lib/khaneypan
 import { MeterReading } from "../types/khaneypani";
 import { api } from "@/utils/instance";
 import { getBackendBaseUrl } from "@/utils/backendUrl";
+import { useTranslation } from "react-i18next";
 
 import { useGetAllSchool } from "../../Setup/School/hooks";
 import { useGetAllRoles } from "@/app/SuperAdmin/accessControl/roles/hooks";
@@ -17,6 +18,7 @@ import { useGetAllInstitution } from "@/app/SuperAdmin/institutionSetup/Institut
 import SchoolInfoCard from "./SchoolCard";
 import BarChartSection from "./BarChart";
 import PieChartSection from "./PieChart";
+import DashboardGreeting from "@/components/dashboard/DashboardGreeting";
 
 type AmountDetails = {
     totalAmountCollected: number;
@@ -32,6 +34,7 @@ function nf(n: number) {
 const Dashboard: React.FC = () => {
 
     const navigate = useRouter();
+    const { t } = useTranslation("dashboard");
     const [summary, setSummary] = useState(getDashboardSummary());
     const [recent, setRecent] = useState<MeterReading[]>([]);
     const [amountDetails, setAmountDetails] = useState<AmountDetails>({
@@ -87,26 +90,26 @@ const Dashboard: React.FC = () => {
 
     const cards = [
         {
-            cardHead: "Total Houses",
+            cardHead: t("waterDashboard.totalHouses"),
             cardStats: nf(amountDetails.totalHouseHolds),
             cardStyle: "!bg-cyan-500/30",
             cardIcon: <Home className="text-cyan-400 text-4xl" />,
         },
         {
-            cardHead: "Total Amount Collected",
-            cardStats: `Rs. ${nf(amountDetails.totalAmountCollected)}`,
+            cardHead: t("waterDashboard.totalAmountCollected"),
+            cardStats: `${t("stats.currency")} ${nf(amountDetails.totalAmountCollected)}`,
             cardStyle: "!bg-emerald-500/30",
             cardIcon: <Wallet className="text-emerald-400 text-4xl" />,
         },
         {
-            cardHead: "Pending Dues",
-            cardStats: `Rs. ${nf(amountDetails.totalDueAmount)}`,
+            cardHead: t("waterDashboard.pendingDues"),
+            cardStats: `${t("stats.currency")} ${nf(amountDetails.totalDueAmount)}`,
             cardStyle: "!bg-amber-500/30",
             cardIcon: <AlertCircle className="text-amber-500 text-4xl" />,
         },
         {
-            cardHead: "Total Amount",
-            cardStats: `Rs. ${nf(amountDetails.totalAmount)}`,
+            cardHead: t("waterDashboard.totalAmount"),
+            cardStats: `${t("stats.currency")} ${nf(amountDetails.totalAmount)}`,
             cardStyle: "!bg-emerald-500/30",
             cardIcon: <ReceiptText className="text-4xl text-emerald-400" />,
         },
@@ -117,7 +120,15 @@ const Dashboard: React.FC = () => {
             <div className="px-6 flex flex-col gap-4">
 
                 {/* Header */}
-                {schoolId && <SchoolInfoCard schoolId={schoolId} />}
+                {schoolId ? (
+                    <SchoolInfoCard schoolId={schoolId} />
+                ) : (
+                    <div className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-6 text-white shadow-md">
+                        <div className="grid grid-cols-1 lg:grid-cols-3">
+                            <DashboardGreeting className="justify-start lg:col-start-3" />
+                        </div>
+                    </div>
+                )}
 
                 <StatCard cards={cards} />
 
@@ -133,11 +144,11 @@ const Dashboard: React.FC = () => {
                 <div className="lg:w-full flex space-x-6">
                     {/* Quick actions */}
                     <div className="w-full lg:w-[34%] flex flex-col gap-3">
-                        <h3 className="text-sm font-bold uppercase tracking-wide text-neutral-500 px-1">Quick Actions</h3>
-                        <QuickAction icon={<ScanLine size={20} />} label="Scan QR & Enter Reading" onClick={() => navigate.push("/khaneypani/scan")} />
-                        <QuickAction icon={<UserPlus size={20} />} label="Register New House" onClick={() => navigate.push("/khaneypani/register")} />
-                        <QuickAction icon={<ReceiptText size={20} />} label="Payment History Report" onClick={() => navigate.push("/khaneypani/history")} />
-                        <QuickAction icon={<Wallet size={20} />} label="Income & Expense" onClick={() => navigate.push("/khaneypani/income-expense")} />
+                        <h3 className="text-sm font-bold uppercase tracking-wide text-neutral-500 px-1">{t("waterDashboard.quickActions")}</h3>
+                        <QuickAction icon={<ScanLine size={20} />} label={t("waterDashboard.scanQr")} onClick={() => navigate.push("/khaneypani/scan")} />
+                        <QuickAction icon={<UserPlus size={20} />} label={t("waterDashboard.registerHouse")} onClick={() => navigate.push("/khaneypani/register")} />
+                        <QuickAction icon={<ReceiptText size={20} />} label={t("waterDashboard.paymentHistory")} onClick={() => navigate.push("/khaneypani/history")} />
+                        <QuickAction icon={<Wallet size={20} />} label={t("waterDashboard.incomeExpense")} onClick={() => navigate.push("/khaneypani/income-expense")} />
                     </div>
 
                     {/* Recent readings */}
@@ -146,25 +157,25 @@ const Dashboard: React.FC = () => {
                             <div className="relative h-full bg-white dark:bg-[#171717] backdrop-blur-sm p-8 rounded-2xl border border-[#4e97f1]">
                                 <div className="flex items-center justify-start gap-3 mb-6">
                                     <h3 className="text-lg font-bold text-[#227ded] tracking-wider">
-                                        RECENT METER READINGS
+                                        {t("waterDashboard.recentReadings").toUpperCase()}
                                     </h3>
                                 </div>
 
                                 {recent.length === 0 ? (
                                     <p className="text-sm text-neutral-400 py-8 text-center">
-                                        No readings yet. Scan a house QR to record the first one.
+                                        {t("waterDashboard.noReadings")}
                                     </p>
                                 ) : (
                                     <div className="overflow-x-auto">
                                         <table className="w-full text-sm">
                                             <thead>
                                                 <tr className="text-left text-neutral-400 uppercase text-xs">
-                                                    <th className="pb-2 pr-4">House</th>
-                                                    <th className="pb-2 pr-4">Previous</th>
-                                                    <th className="pb-2 pr-4">Current</th>
-                                                    <th className="pb-2 pr-4">Units</th>
-                                                    <th className="pb-2 pr-4">Amount</th>
-                                                    <th className="pb-2">Status</th>
+                                                    <th className="pb-2 pr-4">{t("waterDashboard.house")}</th>
+                                                    <th className="pb-2 pr-4">{t("waterDashboard.previous")}</th>
+                                                    <th className="pb-2 pr-4">{t("waterDashboard.current")}</th>
+                                                    <th className="pb-2 pr-4">{t("waterDashboard.units")}</th>
+                                                    <th className="pb-2 pr-4">{t("waterDashboard.amount")}</th>
+                                                    <th className="pb-2">{t("waterDashboard.status")}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -179,7 +190,7 @@ const Dashboard: React.FC = () => {
                                                             <td className="py-2 pr-4 text-neutral-500">{r.currentUnit}</td>
                                                             <td className="py-2 pr-4 text-neutral-500">{r.unitsUsed}</td>
                                                             <td className="py-2 pr-4 font-semibold text-neutral-800 dark:text-neutral-100">
-                                                                Rs. {nf(r.amount)}
+                                                                {t("stats.currency")} {nf(r.amount)}
                                                             </td>
                                                             <td className="py-2">
                                                                 <span
@@ -188,7 +199,7 @@ const Dashboard: React.FC = () => {
                                                                         : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
                                                                         }`}
                                                                 >
-                                                                    {r.paymentStatus === "paid" ? "Paid" : "Unpaid"}
+                                                                    {r.paymentStatus === "paid" ? t("waterDashboard.paid") : t("waterDashboard.unpaid")}
                                                                 </span>
                                                             </td>
                                                         </tr>
@@ -211,8 +222,8 @@ const Dashboard: React.FC = () => {
                                 <TrendingUp size={22} />
                             </div>
                             <div>
-                                <p className="text-xs uppercase tracking-wide text-neutral-500">Total Income (incl. collections)</p>
-                                <p className="text-2xl font-bold text-emerald-500">Rs. {nf(summary.totalIncome)}</p>
+                                <p className="text-xs uppercase tracking-wide text-neutral-500">{t("waterDashboard.totalIncome")}</p>
+                                <p className="text-2xl font-bold text-emerald-500">{t("stats.currency")} {nf(summary.totalIncome)}</p>
                             </div>
                         </div>
                     </div>
@@ -222,8 +233,8 @@ const Dashboard: React.FC = () => {
                                 <TrendingDown size={22} />
                             </div>
                             <div>
-                                <p className="text-xs uppercase tracking-wide text-neutral-500">Total Expense</p>
-                                <p className="text-2xl font-bold text-rose-500">Rs. {nf(summary.totalExpense)}</p>
+                                <p className="text-xs uppercase tracking-wide text-neutral-500">{t("waterDashboard.totalExpense")}</p>
+                                <p className="text-2xl font-bold text-rose-500">{t("stats.currency")} {nf(summary.totalExpense)}</p>
                             </div>
                         </div>
                     </div>

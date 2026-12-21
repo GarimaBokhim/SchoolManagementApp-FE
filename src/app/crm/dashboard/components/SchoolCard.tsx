@@ -2,6 +2,9 @@
 import { useGetSchoolById } from "@/app/admin/Setup/School/hooks";
 import { LocateIcon, Mail, Phone, School } from "lucide-react";
 import { useState } from "react";
+import DashboardGreeting from "@/components/dashboard/DashboardGreeting";
+import { useTranslation } from "react-i18next";
+import { localizeSchoolText } from "@/components/translate/transliterateNepali";
 
 type Props = {
     schoolId: string;
@@ -62,6 +65,7 @@ const resolveImageUrl = (
 };
 
 export default function SchoolInfoCard({ schoolId }: Props) {
+    const { t, i18n } = useTranslation("dashboard");
     const {
         data: schoolData,
         isLoading,
@@ -95,13 +99,14 @@ export default function SchoolInfoCard({ schoolId }: Props) {
 
     return (
         <div className="relative bg-gradient-to-r from-[#1877F2] to-[#0A66FF] dark:from-[#0A0A0A] dark:to-[#111] text-white rounded-lg shadow-md overflow-hidden p-6">
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-center">
             <div className="flex gap-4">
                 {/* School Logo */}
                 <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center overflow-hidden shadow-md flex-shrink-0">
                     {logoUrl ? (
                         <img
                             src={logoUrl}
-                            alt="School Logo"
+                            alt={t("school.logoAlt")}
                             className="w-full h-full object-cover"
                             onError={(e) => {
                                 console.error(
@@ -122,10 +127,10 @@ export default function SchoolInfoCard({ schoolId }: Props) {
                 {/* School Information */}
                 <div className="flex-1 space-y-3">
                     <h2 className="text-2xl font-bold">
-                        {schoolData?.name ?? "—"}
+                        {localizeSchoolText(schoolData?.name, i18n.language) || "—"}
 
                         <span className="text-xs font-normal pl-2">
-                            (Estd 2065 BS)
+                            ({t("school.established", { year: 2065 })})
                         </span>
                     </h2>
 
@@ -133,7 +138,7 @@ export default function SchoolInfoCard({ schoolId }: Props) {
                         <div className="flex items-center">
                             <LocateIcon className="mr-2 shrink-0 w-4 h-4" />
                             <span>
-                                {schoolData?.address ?? "—"}
+                                {localizeSchoolText(schoolData?.address, i18n.language) || "—"}
                             </span>
                         </div>
 
@@ -150,8 +155,10 @@ export default function SchoolInfoCard({ schoolId }: Props) {
                                 {schoolData?.contactNumber ?? "—"}
                             </span>
                         </div>
-                    </div>
                 </div>
+                </div>
+            </div>
+            <DashboardGreeting className="justify-start border-t border-white/20 pt-4 lg:border-l lg:border-t-0 lg:pt-2 lg:pl-5" />
             </div>
         </div>
     );

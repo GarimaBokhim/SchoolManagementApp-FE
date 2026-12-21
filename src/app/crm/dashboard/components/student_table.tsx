@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Eye, Edit, Phone, Mail, MoreVertical } from "lucide-react";
 import { students } from "../data/mock_data";
+import { useTranslation } from "react-i18next";
 
 type StudentStatus = "active" | "pending" | "rejected";
 type ApplicationStage =
@@ -26,6 +27,7 @@ interface Student {
 }
 
 const StudentTable: React.FC = () => {
+  const { t } = useTranslation("dashboard");
   const [activeTab, setActiveTab] = useState<
     "active" | "pending" | "rejected" | "all"
   >("active");
@@ -43,7 +45,7 @@ const StudentTable: React.FC = () => {
       <span
         className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${styles[status]}`}
       >
-        {status.charAt(0).toUpperCase() + status.slice(1)}
+        {t(`crm.${status}`)}
       </span>
     );
   };
@@ -69,7 +71,7 @@ const StudentTable: React.FC = () => {
           colors[stage] || "bg-gray-100 text-gray-700"
         }`}
       >
-        {stage}
+        {t(`crm.applicationStages.${stage}`, { defaultValue: stage })}
       </span>
     );
   };
@@ -88,11 +90,11 @@ const StudentTable: React.FC = () => {
                 style={{ backgroundColor: "#0A53C3" }}
               />
               <h2 className="text-base font-semibold text-gray-900 dark:text-white">
-                Student Applications
+                {t("crm.studentApplications")}
               </h2>
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 ml-[18px]">
-              Track and manage all student applications
+              {t("crm.trackApplications")}
             </p>
           </div>
 
@@ -111,7 +113,7 @@ const StudentTable: React.FC = () => {
                   activeTab === tab ? { backgroundColor: "#0A53C3" } : {}
                 }
               >
-                {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                {t(`crm.${tab}`)}
               </button>
             ))}
           </div>
@@ -124,19 +126,19 @@ const StudentTable: React.FC = () => {
           <thead className="bg-gray-50 dark:bg-[#0D1117]/60">
             <tr>
               {[
-                "Student",
-                "Program & University",
-                "Destination",
-                "Status",
-                "Application Stage",
-                "Intake",
-                "Actions",
-              ].map((col) => (
+                ["student", "crm.student"],
+                ["programUniversity", "crm.programUniversity"],
+                ["destination", "crm.destination"],
+                ["status", "crm.status"],
+                ["applicationStage", "crm.applicationStage"],
+                ["intake", "crm.intake"],
+                ["actions", "crm.actions"],
+              ].map(([key, translationKey]) => (
                 <th
-                  key={col}
+                  key={key}
                   className="py-3 px-5 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide"
                 >
-                  {col}
+                  {t(translationKey)}
                 </th>
               ))}
             </tr>
@@ -180,7 +182,7 @@ const StudentTable: React.FC = () => {
                   {/* Program & University */}
                   <td className="py-3.5 px-5">
                     <p className="text-sm font-medium text-gray-900 dark:text-white">
-                      {student.program}
+                      {t(`crm.programNames.${student.program}`, { defaultValue: student.program })}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
                       {student.university}
@@ -190,7 +192,7 @@ const StudentTable: React.FC = () => {
                   {/* Destination */}
                   <td className="py-3.5 px-5">
                     <span className="text-sm text-gray-800 dark:text-gray-200">
-                      {student.country}
+                      {t(`crm.countries.${student.country}`, { defaultValue: student.country })}
                     </span>
                   </td>
 
@@ -206,7 +208,7 @@ const StudentTable: React.FC = () => {
                       {student.intake}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Applied: {student.applicationDate}
+                      {t("crm.applied")}: {student.applicationDate}
                     </p>
                   </td>
 

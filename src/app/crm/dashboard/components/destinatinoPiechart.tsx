@@ -3,40 +3,60 @@
 import React from "react";
 import { PieChart as RePieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { destinations } from "../data/mock_data";
+import { useTranslation } from "react-i18next";
+
+type TooltipPayloadItem = {
+  name?: string;
+  value?: number | string;
+};
+
+interface DestinationTooltipProps {
+  active?: boolean;
+  payload?: TooltipPayloadItem[];
+  studentsLabel: string;
+  percentageLabel: string;
+}
+
+const totalStudents = destinations.reduce((sum, destination) => sum + destination.students, 0);
+
+const DestinationTooltip: React.FC<DestinationTooltipProps> = ({
+  active,
+  payload,
+  studentsLabel,
+  percentageLabel,
+}) => {
+  const entry = payload?.[0];
+  if (!active || !entry) return null;
+
+  const value = Number(entry.value);
+  return (
+    <div className="bg-white dark:bg-[#161B27] p-3 rounded-lg shadow-lg border border-gray-200 dark:border-[#1E2A3E]">
+      <p className="text-sm font-semibold text-gray-900 dark:text-white">
+        {entry.name}
+      </p>
+      <p className="text-xs text-gray-600 dark:text-gray-400">
+        {studentsLabel}: <span className="font-bold text-gray-900 dark:text-white">{entry.value}</span>
+      </p>
+      <p className="text-xs text-gray-600 dark:text-gray-400">
+        {percentageLabel}: <span className="font-bold text-gray-900 dark:text-white">
+          {((value / totalStudents) * 100).toFixed(1)}%
+        </span>
+      </p>
+    </div>
+  );
+};
 
 const DestinationsPieChart: React.FC = () => {
+  const { t } = useTranslation("dashboard");
   // Prepare data for pie chart
   const pieData = destinations.map(dest => ({
-    name: dest.country,
+    name: t(`crm.countries.${dest.country}`, { defaultValue: dest.country }),
     value: dest.students,
     color: dest.color.includes('red') ? '#EF4444' : 
            dest.color.includes('blue') ? '#3B82F6' : 
            dest.color.includes('green') ? '#10B981' : 
            dest.color.includes('purple') ? '#8B5CF6' : '#F59E0B'
   }));
-
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-white dark:bg-[#161B27] p-3 rounded-lg shadow-lg border border-gray-200 dark:border-[#1E2A3E]">
-          <p className="text-sm font-semibold text-gray-900 dark:text-white">
-            {payload[0].name}
-          </p>
-          <p className="text-xs text-gray-600 dark:text-gray-400">
-            Students: <span className="font-bold text-gray-900 dark:text-white">{payload[0].value}</span>
-          </p>
-          <p className="text-xs text-gray-600 dark:text-gray-400">
-            Percentage: <span className="font-bold text-gray-900 dark:text-white">
-              {((payload[0].value / destinations.reduce((sum, d) => sum + d.students, 0)) * 100).toFixed(1)}%
-            </span>
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
-
-  const totalStudents = destinations.reduce((sum, d) => sum + d.students, 0);
 
   return (
     <div className="bg-white dark:bg-[#161B27] rounded-xl shadow-sm border border-gray-200 dark:border-[#1E2A3E] p-6 transition-colors duration-300">
@@ -48,11 +68,11 @@ const DestinationsPieChart: React.FC = () => {
             style={{ backgroundColor: "#0A53C3" }}
           />
           <h3 className="text-base font-semibold text-gray-900 dark:text-white">
-            Student Distribution by Country
+            {t("crm.distributionByCountry")}
           </h3>
         </div>
         <div className="text-xs text-gray-500 dark:text-gray-400">
-          Total: <span className="font-bold text-gray-900 dark:text-white">{totalStudents}</span> students
+          {t("crm.total")}: <span className="font-bold text-gray-900 dark:text-white">{totalStudents}</span> {t("crm.students")}
         </div>
       </div>
 
@@ -80,7 +100,14 @@ const DestinationsPieChart: React.FC = () => {
                 />
               ))}
             </Pie>
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip
+              content={
+                <DestinationTooltip
+                  studentsLabel={t("crm.students")}
+                  percentageLabel={t("crm.percentage")}
+                />
+              }
+            />
             <Legend 
               verticalAlign="bottom" 
               height={36}
@@ -96,21 +123,21 @@ const DestinationsPieChart: React.FC = () => {
       {/* Statistics Summary */}
       <div className="mt-4 pt-4 border-t border-gray-100 dark:border-[#1E2A3E] grid grid-cols-2 gap-3">
         <div className="text-center">
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Top Destination</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{t("crm.topDestination")}</p>
           <p className="text-sm font-bold text-gray-900 dark:text-white">
-            {destinations[0].country}
+            {t(`crm.countries.${destinations[0].country}`, { defaultValue: destinations[0].country })}
           </p>
           <p className="text-xs text-gray-600 dark:text-gray-400">
-            {destinations[0].students} students
+            {t("crm.studentsCount", { count: destinations[0].students })}
           </p>
         </div>
         <div className="text-center">
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Fastest Growing</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{t("crm.fastestGrowing")}</p>
           <p className="text-sm font-bold text-gray-900 dark:text-white">
-            Canada
+            {t("crm.countries.Canada")}
           </p>
           <p className="text-xs text-emerald-600 dark:text-emerald-400">
-            ↑ 23% this year
+            {t("crm.growthThisYear")}
           </p>
         </div>
       </div>

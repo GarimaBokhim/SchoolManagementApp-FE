@@ -8,9 +8,14 @@ const translations = {
       finance: "Finance",
       reports: "Reports",
       more: "More",
+      search: "Search menu...",
+      noSearchResults: "No menu items found.",
     },
     header: {
       appName: "EliteKhaneyPani",
+      notifications: "Notifications",
+      noNotifications: "No new notifications",
+      closeSearch: "Close menu search",
     },
     dashboard: {
       tagline: "Water supply household management, anywhere.",
@@ -96,9 +101,14 @@ const translations = {
       finance: "वित्त",
       reports: "प्रतिवेदन",
       more: "थप",
+      search: "मेनु खोज्नुहोस्...",
+      noSearchResults: "कुनै मेनु फेला परेन।",
     },
     header: {
       appName: "इलाइट खानेपानी",
+      notifications: "सूचनाहरू",
+      noNotifications: "नयाँ सूचनाहरू छैनन्",
+      closeSearch: "मेनु खोजी बन्द गर्नुहोस्",
     },
     dashboard: {
       tagline: "खानेपानी सेवा व्यवस्थापन, जहाँसुकै।",

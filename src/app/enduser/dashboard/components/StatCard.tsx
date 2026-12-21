@@ -11,6 +11,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { JSX } from "react";
+import { useTranslation } from "react-i18next";
+import { getIntlLocale } from "@/components/translate/locale";
 
 type ICard = {
   cardHead: string;
@@ -76,18 +78,20 @@ const getCardIcon = (type?: string, customIcon?: JSX.Element) => {
 };
 
 // Function to format numbers without K/M
-const formatNumber = (value: string | number): string => {
+const formatNumber = (value: string | number, locale: string): string => {
   const num = typeof value === "string" ? parseFloat(value) : value;
 
   if (isNaN(num)) return String(value);
 
-  return num.toLocaleString(undefined, {
+  return num.toLocaleString(locale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   });
 };
 
 export default function StatCard({ cards }: Props) {
+  const { i18n } = useTranslation("dashboard");
+  const locale = getIntlLocale(i18n.language);
   const accents = [
     { border: "border-t-blue-500", icon: "bg-blue-50 dark:bg-blue-400/10" },
     { border: "border-t-emerald-500", icon: "bg-emerald-50 dark:bg-emerald-400/10" },
@@ -114,7 +118,7 @@ export default function StatCard({ cards }: Props) {
                   </span>
                 )}
 
-                {formatNumber(card?.cardStats || "2330")}
+                {formatNumber(card?.cardStats || "2330", locale)}
               </div>
             </div>
             <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg ${accents[index % accents.length].icon}`}>
