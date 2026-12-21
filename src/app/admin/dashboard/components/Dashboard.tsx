@@ -12,10 +12,13 @@ import { useGetAllSchool } from "../../Setup/School/hooks";
 import { useGetAllRoles } from "@/app/SuperAdmin/accessControl/roles/hooks";
 import { useGetAllUsers } from "@/app/SuperAdmin/accessControl/user/hooks";
 import { useGetAllInstitution } from "@/app/SuperAdmin/institutionSetup/Institution/hooks";
+import { useTranslation } from "react-i18next";
+import { localizeSchoolText } from "@/components/translate/transliterateNepali";
 
 const Dashboard: React.FC = () => {
   const [institutionId, setInstitutionId] = useState("");
   const navigate = useRouter();
+  const { t, i18n } = useTranslation("dashboard");
 
   useEffect(() => {
     const userDetailsString = localStorage.getItem("userDetails");
@@ -43,25 +46,25 @@ const Dashboard: React.FC = () => {
   const cards = [
  
     {
-      cardHead: "Total Role",
+      cardHead: t("dashboardOverview.totalRole"),
       cardStats: String(roles?.TotalItems ?? 0),
       cardStyle: "!bg-blue-500/30",
       cardIcon: <UserCog className="text-blue-400 text-4xl" />,
     },
     {
-      cardHead: "Total User",
+      cardHead: t("dashboardOverview.totalUser"),
       cardStats: String(users?.TotalItems ?? 0),
       cardStyle: "!bg-red-500/30",
       cardIcon: <User className="text-red-400 text-4xl" />,
     },
     {
-      cardHead: "Total Institution",
+      cardHead: t("dashboardOverview.totalInstitution"),
       cardStats: String(institutions?.TotalItems ?? 0),
       cardStyle: "!bg-amber-500/30",
       cardIcon: <School className="text-amber-800 text-4xl" />,
     },
     {
-      cardHead: "Total Schools",
+      cardHead: t("dashboardOverview.totalSchools"),
       cardStats: String(schools?.TotalItems ?? 0),
       cardStyle: "!bg-teal-500/30",
       cardIcon: <School className="text-teal-400 text-4xl" />,
@@ -87,14 +90,14 @@ const Dashboard: React.FC = () => {
               <div className="relative h-full bg-white dark:bg-[#171717] backdrop-blur-sm p-8 rounded-2xl border border-[#4e97f1]">
                 <div className="flex items-center justify-start gap-3 mb-6">
                   <h3 className="text-lg font-bold text-[#227ded] tracking-wider">
-                    PACKAGE TYPE
+                    {t("dashboardOverview.packageType").toUpperCase()}
                   </h3>
                 </div>
                 <div className="grid grid-cols-2 gap-6">
                   <div className="text-center">
                     <div className="bg-white/10 rounded-xl p-4 border border-[#4e97f1] ">
                       <p className="text-xs  uppercase tracking-wide mb-1">
-                        Premium
+                        {t("dashboardOverview.premium")}
                       </p>
                       <p className="text-2xl font-mono font-bold text-[#4e97f1] animate-pulse">
                         5
@@ -102,7 +105,7 @@ const Dashboard: React.FC = () => {
                     </div>
                     <div className="bg-white/10 rounded-xl p-4 border border-[#4e97f1]  mt-2">
                       <p className="text-xs  uppercase tracking-wide mb-1">
-                        Basic
+                        {t("dashboardOverview.basic")}
                       </p>
                       <p className="text-2xl font-mono font-bold text-emerald-400">
                         10
@@ -112,7 +115,7 @@ const Dashboard: React.FC = () => {
                   <div className="text-center">
                     <div className="bg-white/10 rounded-xl p-4 border border-[#4e97f1]">
                       <p className="text-xs  uppercase tracking-wide mb-1">
-                        Gold
+                        {t("dashboardOverview.gold")}
                       </p>
                       <p className="text-2xl font-mono font-bold text-yellow-400">
                         4
@@ -120,7 +123,7 @@ const Dashboard: React.FC = () => {
                     </div>
                     <div className="bg-white/10 rounded-xl p-4 border border-[#4e97f1] mt-2">
                       <p className="text-xs  uppercase tracking-wide mb-1">
-                        Silver
+                        {t("dashboardOverview.silver")}
                       </p>
                       <p className="text-2xl font-mono font-bold text-red-400">
                         20
@@ -136,7 +139,7 @@ const Dashboard: React.FC = () => {
               <div className="relative h-full dark:bg-[#171717] bg-white backdrop-blur-sm p-8 rounded-2xl border border-[#4e97f1]">
                 <div className="flex items-center justify-start gap-3 mb-6">
                   <h3 className="text-lg font-bold text-[#4e97f1] tracking-wider">
-                    RECENT ACTIVITIES
+                    {t("dashboardOverview.recentActivities").toUpperCase()}
                   </h3>
                 </div>
                 <div className="max-h-[12rem] overflow-x-auto">
@@ -144,17 +147,17 @@ const Dashboard: React.FC = () => {
                     <thead className="bg-[#e6f0ff]">
                       <tr>
                         <th className="px-6 py-3 text-left text-xs font-medium text-[#4e97f1] uppercase tracking-wider">
-                          Activity
+                          {t("dashboardOverview.activity")}
                         </th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-[#4e97f1] uppercase tracking-wider">
-                          Time
+                          {t("dashboardOverview.time")}
                         </th>
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200 dark:bg-[#353535]">
                       <tr className="hover:bg-[#f0f8ff] dark:hover:bg-gray-600  transition-colors">
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-white">
-                          Purchased New Feature by Reliance School
+                          {t("dashboardOverview.purchaseNewFeature", { schoolName: localizeSchoolText("Reliance School", i18n.language) })}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-200">
                           Oct 10, 2025
@@ -162,7 +165,7 @@ const Dashboard: React.FC = () => {
                       </tr>
                       <tr className="hover:bg-[#f0f8ff] transition-colors dark:hover:bg-gray-600 ">
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-white">
-                          Subscription about to expire of Mother School
+                          {t("dashboardOverview.subscriptionExpiring", { schoolName: localizeSchoolText("Mother School", i18n.language) })}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-200">
                           Oct 11, 2025
@@ -170,7 +173,7 @@ const Dashboard: React.FC = () => {
                       </tr>
                       <tr className="hover:bg-[#f0f8ff] transition-colors dark:hover:bg-gray-600 ">
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-white">
-                          Sidhartha School Started the Subscription
+                          {t("dashboardOverview.subscriptionStarted", { schoolName: localizeSchoolText("Sidhartha School", i18n.language) })}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-200">
                           Oct 11, 2025
@@ -178,7 +181,7 @@ const Dashboard: React.FC = () => {
                       </tr>
                       <tr className="hover:bg-[#f0f8ff] transition-colors">
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-white">
-                          Subscription about to expire of Mother School
+                          {t("dashboardOverview.subscriptionExpiring", { schoolName: localizeSchoolText("Mother School", i18n.language) })}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-200">
                           Oct 11, 2025

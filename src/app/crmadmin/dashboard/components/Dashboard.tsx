@@ -12,10 +12,12 @@ import { useGetAllSchool } from "../../Setup/School/hooks";
 import { useGetAllRoles } from "@/app/SuperAdmin/accessControl/roles/hooks";
 import { useGetAllUsers } from "@/app/SuperAdmin/accessControl/user/hooks";
 import { useGetAllInstitution } from "@/app/SuperAdmin/institutionSetup/Institution/hooks";
+import { useTranslation } from "react-i18next";
 
 const Dashboard: React.FC = () => {
   const [institutionId, setInstitutionId] = useState("");
   const navigate = useRouter();
+  const { t } = useTranslation("dashboard");
 
   useEffect(() => {
     const userDetailsString = localStorage.getItem("userDetails");
@@ -44,25 +46,25 @@ const Dashboard: React.FC = () => {
   const cards = [
  
     {
-      cardHead: "Total Role",
+      cardHead: t("dashboardOverview.totalRole"),
       cardStats: String(roles?.TotalItems ?? 0),
       cardStyle: "!bg-blue-500/30",
       cardIcon: <UserCog className="text-blue-400 text-4xl" />,
     },
     {
-      cardHead: "Total User",
+      cardHead: t("dashboardOverview.totalUser"),
       cardStats: String(users?.TotalItems ?? 0),
       cardStyle: "!bg-red-500/30",
       cardIcon: <User className="text-red-400 text-4xl" />,
     },
     {
-      cardHead: "Total Institution",
+      cardHead: t("dashboardOverview.totalInstitution"),
       cardStats: String(institutions?.TotalItems ?? 0),
       cardStyle: "!bg-amber-500/30",
       cardIcon: <School className="text-amber-800 text-4xl" />,
     },
     {
-      cardHead: "Total Schools",
+      cardHead: t("dashboardOverview.totalSchools"),
       cardStats: String(schools?.TotalItems ?? 0),
       cardStyle: "!bg-teal-500/30",
       cardIcon: <School className="text-teal-400 text-4xl" />,
@@ -88,14 +90,14 @@ const Dashboard: React.FC = () => {
               <div className="relative h-full bg-white dark:bg-[#171717] backdrop-blur-sm p-8 rounded-2xl border border-[#4e97f1]">
                 <div className="flex items-center justify-start gap-3 mb-6">
                   <h3 className="text-lg font-bold text-[#227ded] tracking-wider">
-                    PACKAGE TYPE
+                    {t("dashboardOverview.packageType").toUpperCase()}
                   </h3>
                 </div>
                 <div className="grid grid-cols-2 gap-6">
                   <div className="text-center">
                     <div className="bg-white/10 rounded-xl p-4 border border-[#4e97f1] ">
                       <p className="text-xs  uppercase tracking-wide mb-1">
-                        Premium
+                        {t("dashboardOverview.premium")}
                       </p>
                       <p className="text-2xl font-mono font-bold text-[#4e97f1] animate-pulse">
                         5
@@ -103,7 +105,7 @@ const Dashboard: React.FC = () => {
                     </div>
                     <div className="bg-white/10 rounded-xl p-4 border border-[#4e97f1]  mt-2">
                       <p className="text-xs  uppercase tracking-wide mb-1">
-                        Basic
+                        {t("dashboardOverview.basic")}
                       </p>
                       <p className="text-2xl font-mono font-bold text-emerald-400">
                         10
@@ -113,7 +115,7 @@ const Dashboard: React.FC = () => {
                   <div className="text-center">
                     <div className="bg-white/10 rounded-xl p-4 border border-[#4e97f1]">
                       <p className="text-xs  uppercase tracking-wide mb-1">
-                        Gold
+                        {t("dashboardOverview.gold")}
                       </p>
                       <p className="text-2xl font-mono font-bold text-yellow-400">
                         4
@@ -121,7 +123,7 @@ const Dashboard: React.FC = () => {
                     </div>
                     <div className="bg-white/10 rounded-xl p-4 border border-[#4e97f1] mt-2">
                       <p className="text-xs  uppercase tracking-wide mb-1">
-                        Silver
+                        {t("dashboardOverview.silver")}
                       </p>
                       <p className="text-2xl font-mono font-bold text-red-400">
                         20
@@ -137,10 +139,10 @@ const Dashboard: React.FC = () => {
               <div className="relative h-full dark:bg-[#171717] bg-white backdrop-blur-sm p-8 rounded-2xl border border-[#4e97f1]">
                 <div className="flex items-center justify-start gap-3 mb-6">
                   <h3 className="text-lg font-bold text-[#4e97f1] tracking-wider">
-                    RECENT ACTIVITIES
+                    {t("dashboardOverview.recentActivities").toUpperCase()}
                   </h3>
                 </div>
-                CRM ADMIN
+                {t("dashboardOverview.crmAdmin")}
               </div>
             </div>
           </div>

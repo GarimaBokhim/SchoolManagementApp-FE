@@ -8,6 +8,7 @@ import { SidebarProvider } from "@/context/SidebarContext";
 import { DateProvider } from "@/context/auth/PrimaryDateContext";
 import { Toaster } from "react-hot-toast";
 import { ServiceWorkerRegister } from "@/components/Pwa/ServiceWorkerRegister";
+import I18nProvider from "@/components/translate/I18nProvider";
 
 const inter = Inter({
   subsets: ['latin'],
@@ -41,24 +42,26 @@ export default function RootLayout({
     <html lang="en" className={inter.className}>
       <body suppressHydrationWarning>
         <ReactQueryProvider>
-          <PermissionProvider>
-            <ThemeProvider>
-              <DateProvider>
-                <main>
-                  <SidebarProvider>
-                    <ServiceWorkerRegister />
-                    {children}
-                    <Toaster
-                      position="top-right"
-                      toastOptions={{
-                        duration: 3000,
-                      }}
-                    />
-                  </SidebarProvider>
-                </main>
-              </DateProvider>
-            </ThemeProvider>
-          </PermissionProvider>
+          <I18nProvider>
+            <PermissionProvider>
+              <ThemeProvider>
+                <DateProvider>
+                  <main>
+                    <SidebarProvider>
+                      <ServiceWorkerRegister />
+                      {children}
+                      <Toaster
+                        position="top-right"
+                        toastOptions={{
+                          duration: 3000,
+                        }}
+                      />
+                    </SidebarProvider>
+                  </main>
+                </DateProvider>
+              </ThemeProvider>
+            </PermissionProvider>
+          </I18nProvider>
         </ReactQueryProvider>
       </body>
     </html>

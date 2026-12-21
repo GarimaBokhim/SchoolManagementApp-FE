@@ -41,6 +41,8 @@ import {
   UserRound,
   MessageSquare,
   Globe,
+  Search,
+  X,
 } from 'lucide-react'
 import { ISidebar } from '@/types/ISidebar'
 import { usePermissions } from '@/context/auth/PermissionContext'
@@ -51,6 +53,7 @@ import { useSidebar } from '@/context/SidebarContext'
 import Image from 'next/image'
 import { useGetMenuStatus } from '@/app/SuperAdmin/navigation/menu/hooks'
 import { Portal } from 'radix-ui'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   sideBarItems: ISidebar
@@ -86,7 +89,8 @@ const Sidebar: React.FC<Props> = ({
   containerStyle,
 }) => {
   const { setMenuStatus } = usePermissions()
-  const { isOpen } = useSidebar()
+  const { isOpen, searchQuery, setSearchQuery } = useSidebar()
+  const { t, i18n } = useTranslation('dashboard')
   const [activeSection, setActiveSection] = useState<string | null>(null)
   const [mounted, setMounted] = useState(false) // Add this to fix hydration
   const pathname = usePathname()
@@ -109,6 +113,30 @@ const Sidebar: React.FC<Props> = ({
 
   const role = storedUser?.role || ''
   const lowerRole = role?.toLowerCase() || ''
+  const translateMenuLabel = (label: string, routeName?: string) => {
+    const candidates = [label, routeName]
+      .filter((value): value is string => Boolean(value))
+      .flatMap((value) => [
+        value,
+        value
+          .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+          .replace(/[_-]+/g, ' ')
+          .trim(),
+      ])
+
+    for (const candidate of candidates) {
+      const dashboardKey = `navigation.${candidate}`
+      if (i18n.exists(dashboardKey, { ns: 'dashboard' })) {
+        return t(dashboardKey, { ns: 'dashboard' })
+      }
+
+      if (i18n.exists(candidate, { ns: 'translation' })) {
+        return t(candidate, { ns: 'translation', defaultValue: label })
+      }
+    }
+
+    return label
+  }
 
   const withRolePrefix = (path: string = '') => {
     const cleanPath = path.startsWith('/') ? path : `/${path}`
@@ -262,6 +290,50 @@ const Sidebar: React.FC<Props> = ({
     allowedRoles: [item.role],
   }))
 
+  const visibleNavLinks = navLinks.filter((item) => {
+    if (lowerRole === 'superadmin' || lowerRole === 'developeruser') {
+      return (item.allowedRoles ?? [])
+        .map((allowedRole: string) => allowedRole?.toLowerCase())
+        .includes(lowerRole)
+    }
+    return true
+  })
+
+  const normalizedSearch = searchQuery.trim().toLocaleLowerCase()
+  const searchResults = normalizedSearch
+    ? visibleNavLinks.flatMap((item) =>
+        item.subItems.flatMap((subItem, index) => {
+          const resultUrl =
+            typeof subItem.targetUrl === 'string' ? subItem.targetUrl.trim() : ''
+          const translatedName = translateMenuLabel(
+            subItem.name,
+            subItem.routeName
+          )
+          const matchesQuery =
+            subItem.name.toLocaleLowerCase().includes(normalizedSearch) ||
+            translatedName.toLocaleLowerCase().includes(normalizedSearch)
+
+          if (!resultUrl || !matchesQuery) return []
+
+          return [{
+            key: `submodule-${item.key}-${resultUrl}-${index}`,
+            name: translatedName,
+            parentName: translateMenuLabel(item.name),
+            url: resultUrl,
+          }]
+        })
+      )
+    : []
+
+  const openSearchResult = (result: (typeof searchResults)[number]) => {
+    setSearchQuery('')
+    navigate.push(
+      lowerRole === 'superadmin' || lowerRole === 'developeruser'
+        ? result.url
+        : withRolePrefix(result.url)
+    )
+  }
+
   const toggleSection = (section: string) => {
     setActiveSection((prev) => (prev === section ? null : section))
   }
@@ -302,27 +374,83 @@ const Sidebar: React.FC<Props> = ({
             className="rounded-full w-[2.5rem] h-[2.5rem] object-cover cursor-pointer bg-amber-200"
             priority
           />
-          {isOpen && <span className="text-md font-semibold">{role}</span>}
+          {isOpen && (
+            <span className="text-md font-semibold">
+              {lowerRole === 'enduser' ? t('navigation.enduser') : role}
+            </span>
+          )}
         </div>
         <div className={`flex justify-center ${isOpen ? 'w-auto' : 'w-full md:w-auto'}`}>
           <DialogButton
             icon={<LogOut className="hover:text-red-500 transition-colors" />}
             onConfirm={handleLogout}
-            content="Do you want to log out?"
+            content={t('navigation.logoutConfirmation')}
           />
         </div>
       </div>
 
+      {isOpen && (
+        <div className="relative mx-2 mt-3">
+          <Search
+            size={16}
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setSearchQuery('')
+              if (event.key === 'Enter' && searchResults[0]) {
+                openSearchResult(searchResults[0])
+              }
+            }}
+            placeholder={t('navigation.searchMenu')}
+            aria-label={t('navigation.searchLabel')}
+            className="w-full rounded-md border border-gray-300 bg-white py-2 pl-8 pr-8 text-sm text-gray-800 outline-none placeholder:text-gray-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-[#353535] dark:text-white"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label={t('navigation.clearSearch')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800 dark:hover:text-white"
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
+      )}
+
+      {isOpen && normalizedSearch ? (
+        <div className="mt-2 flex-1 space-y-1 overflow-y-auto px-2 pb-2">
+          {searchResults.length ? (
+            searchResults.map((result) => (
+              <button
+                type="button"
+                key={result.key}
+                onClick={() => openSearchResult(result)}
+                className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-200 dark:text-gray-100 dark:hover:bg-gray-700"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{result.name}</span>
+                  <span className="block truncate text-xs text-gray-500 dark:text-gray-400">
+                    {result.parentName}
+                  </span>
+                </span>
+                <ChevronRight size={16} className="ml-2 shrink-0" />
+              </button>
+            ))
+          ) : (
+            <p className="px-3 py-4 text-sm text-gray-500 dark:text-gray-400">
+              {t('navigation.noSearchResults')}
+            </p>
+          )}
+        </div>
+      ) : (
       <div className="flex-1 mt-4 px-2 overflow-y-auto space-y-1">
-        {navLinks
-          .filter((item) => {
-            if (lowerRole === 'superadmin' || lowerRole === 'developeruser')
-              return (item.allowedRoles ?? [])
-                .map((r: string) => r?.toLowerCase())
-                .includes(lowerRole)
-            return true
-          })
-          .map((item) => {
+        {visibleNavLinks.map((item) => {
             const hasSubItems = item.subItems.length > 0
             const isOpenSection = activeSection === item.key
             const hasActiveChild = item.subItems.some(
@@ -361,7 +489,7 @@ const Sidebar: React.FC<Props> = ({
                       : React.createElement(item.icon, { size: 18 }))}
                   {isOpen && (
                     <span className="transition-opacity duration-300 ease-in-out opacity-100">
-                      {item.name}
+                      {translateMenuLabel(item.name)}
                     </span>
                   )}
                 </Link>
@@ -398,7 +526,7 @@ const Sidebar: React.FC<Props> = ({
                         : React.createElement(item.icon, { size: 18 }))}
                     {isOpen && (
                       <span className="transition-all duration-100 ease-in-out">
-                        {item.name}
+                        {translateMenuLabel(item.name)}
                       </span>
                     )}
                   </div>
@@ -445,7 +573,7 @@ const Sidebar: React.FC<Props> = ({
                         >
                           {isOpen && (
                             <span className="transition-all duration-300 ease-in-out">
-                              {subItem.name}
+                              {translateMenuLabel(subItem.name, subItem.routeName)}
                             </span>
                           )}
                         </Link>
@@ -483,7 +611,7 @@ const Sidebar: React.FC<Props> = ({
                               : {}
                           }
                         >
-                          {subItem.name}
+                          {translateMenuLabel(subItem.name, subItem.routeName)}
                         </Link>
                       ))}
                     </div>
@@ -492,11 +620,12 @@ const Sidebar: React.FC<Props> = ({
             )
           })}
       </div>
+      )}
 
       {isOpen && (
         <div className="p-4 border-t border-gray-200 hidden md:block">
           <p className="text-xs text-gray-500">
-            © 2025 SchoolManagement System
+            © 2025 {t('navigation.schoolManagementSystem')}
           </p>
         </div>
       )}

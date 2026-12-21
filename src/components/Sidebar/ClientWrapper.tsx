@@ -25,6 +25,7 @@ export default function LayoutWrapper({
   sidebarContainerStyle,
   headerContent,
   customTitleHeader,
+  showLanguageToggle = true,
 }: {
   children: ReactNode;
   title: string;
@@ -41,6 +42,7 @@ export default function LayoutWrapper({
   sidebarContainerStyle?: CSSProperties;
   headerContent?: ReactNode;
   customTitleHeader?: ReactNode;
+  showLanguageToggle?: boolean;
 }) {
   const { isOpen } = useSidebar();
   const sidebarWidth = isOpen ? "w-64" : "w-16";
@@ -119,7 +121,11 @@ export default function LayoutWrapper({
         className={`min-w-0 flex-1 flex flex-col ${mainClassName ?? ""}`}
         style={mainStyle}
       >
-        {customTitleHeader ? customTitleHeader : <TitleHeader title={title} />}
+        {customTitleHeader ? (
+          customTitleHeader
+        ) : (
+          <TitleHeader title={title} showLanguageToggle={showLanguageToggle} />
+        )}
         <main className="min-h-0 min-w-0 flex-1 overflow-auto">{children}</main>
       </div>
     </div>

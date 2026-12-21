@@ -1,6 +1,7 @@
 // src/components/PopularPrograms.tsx
 import React from "react";
 import { programs } from "../data/mock_data";
+import { useTranslation } from "react-i18next";
 
 interface Program {
   name: string;
@@ -9,6 +10,7 @@ interface Program {
 }
 
 const PopularPrograms: React.FC = () => {
+  const { t } = useTranslation("dashboard");
   const maxCount = Math.max(...(programs as Program[]).map((p) => p.count));
 
   return (
@@ -21,7 +23,7 @@ const PopularPrograms: React.FC = () => {
             style={{ backgroundColor: "#0A53C3" }}
           />
           <h3 className="text-base font-semibold text-gray-900 dark:text-white">
-            Popular Programs
+            {t("crm.popularPrograms")}
           </h3>
         </div>
         <button
@@ -34,7 +36,7 @@ const PopularPrograms: React.FC = () => {
             (e.currentTarget.style.color = "#0A53C3")
           }
         >
-          View all
+          {t("crm.viewAll")}
         </button>
       </div>
 
@@ -49,11 +51,11 @@ const PopularPrograms: React.FC = () => {
                     className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${program.color}`}
                   />
                   <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {program.name}
+                    {t(`crm.programNames.${program.name}`, { defaultValue: program.name })}
                   </span>
                 </div>
                 <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">
-                  {program.count} students
+                  {t("crm.studentsCount", { count: program.count })}
                 </span>
               </div>
               {/* Progress bar — use primary for first, keep original colors for rest */}

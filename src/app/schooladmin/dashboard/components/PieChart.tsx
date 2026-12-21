@@ -16,6 +16,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { useTranslation } from "react-i18next";
 export const description = "A donut chart with an active sector";
 const chartData = [
   { browser: "Reliance", visitors: 275, fill: "#C5EACC" },
@@ -50,16 +51,22 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 export default function PieChartSection() {
+  const { t } = useTranslation("dashboard");
+  const localizedChartConfig: ChartConfig = {
+    ...chartConfig,
+    visitors: { ...chartConfig.visitors, label: t("dashboardOverview.visitors") },
+    other: { ...chartConfig.other, label: t("dashboardOverview.other") },
+  };
   return (
     <div className=" w-full bg-background text-text rounded-lg shadow-md p-5 border border-green-700 h-full">
       <Card className="flex flex-col gap-0 h-full">
         <CardHeader className="items-center pb-0">
-          <CardTitle>System Activity</CardTitle>
-          <CardDescription>January - June 2024</CardDescription>
+          <CardTitle>{t("dashboardOverview.systemActivity")}</CardTitle>
+          <CardDescription>{t("dashboardOverview.chartDateRange")}</CardDescription>
         </CardHeader>
         <CardContent className="flex-1 pb-0 ">
           <ChartContainer
-            config={chartConfig}
+            config={localizedChartConfig}
             className="mx-auto aspect-square max-h-[250px]"
           >
             <PieChart>
@@ -86,10 +93,10 @@ export default function PieChartSection() {
         </CardContent>
         <CardFooter className="flex-col gap-2 text-sm">
           <div className="flex items-center gap-2 leading-none font-medium">
-            Trending up by 5.2% this month <TrendingUp className="h-4 w-4" />
+            {t("dashboardOverview.trendUp")} <TrendingUp className="h-4 w-4" />
           </div>
           <div className="text-muted-foreground leading-none">
-            Showing total Revenue in $ for the last 6 months
+            {t("dashboardOverview.revenueLastSixMonths")}
           </div>
         </CardFooter>
       </Card>

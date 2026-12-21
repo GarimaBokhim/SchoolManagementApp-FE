@@ -3,7 +3,7 @@ import CrmLayoutWrapper from "../layout/crmLayoutWrapper";
 
 export default function DashboardPageForcrm() {
   return (
-    <CrmLayoutWrapper title="Dashboard"
+    <CrmLayoutWrapper title="Dashboard" showLanguageToggle
     >
       <Dashboard />
     </CrmLayoutWrapper>

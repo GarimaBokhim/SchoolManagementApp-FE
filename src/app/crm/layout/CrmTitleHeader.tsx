@@ -5,13 +5,15 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { BellDot } from "lucide-react";
 import ThemeToggle from "@/context/Theme/ToggleTheme";
+import LanguageToggle from "@/components/translate/LanguageToggle";
 
 type Props = {
   title: string;
   primaryColor?: string;
+  showLanguageToggle?: boolean;
 };
 
-const CrmTitleHeader = ({ title }: Props) => {
+const CrmTitleHeader = ({ title, showLanguageToggle = true }: Props) => {
   const pathname = usePathname();
   const pathParts = pathname.split("/").filter(Boolean);
   const [openNotification, setOpenNotification] = useState(false);
@@ -77,6 +79,7 @@ const CrmTitleHeader = ({ title }: Props) => {
 
         {/* Right side - Actions (Restored) */}
         <div className="flex justify-end gap-3 items-center">
+          {showLanguageToggle && <LanguageToggle />}
           <button
             onClick={toggleNotificationVisibility}
             type="button"

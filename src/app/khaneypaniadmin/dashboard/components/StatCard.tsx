@@ -1,5 +1,6 @@
 import { GraduationCap } from "lucide-react";
 import { JSX } from "react";
+import { useTranslation } from "react-i18next";
 type ICard = {
     cardHead: string;
     cardStats: string;
@@ -11,6 +12,7 @@ type Props = {
     cards: ICard[];
 };
 export default function StatCard({ cards }: Props) {
+  const { t } = useTranslation("dashboard");
     return (
         <div className="relative ">
             <div className="absolute inset-0 opacity-20">
@@ -32,7 +34,7 @@ export default function StatCard({ cards }: Props) {
                     >
                         <div>
                             <div className="text-sm ">
-                                {card?.cardHead || "Total Student"}
+                                {card?.cardHead || t("waterDashboard.totalHouses")}
                             </div>
                             <div className="text-2xl font-bold ">
                                 <span className="text-sm mr-1 ">{card?.cardStatUnit}</span>

@@ -12,45 +12,47 @@ import {
 import { useForm } from "react-hook-form";
 import { IStudent } from "@/app/enduser/(StudentManagement)/Student/types/IStudents";
 import AddStudentForm from "@/app/enduser/(StudentManagement)/Student/_components/AddStudentForm";
+import { useTranslation } from "react-i18next";
 
 const QuickActions = () => {
+  const { t } = useTranslation("dashboard");
   const form = useForm<IStudent>();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   const actions = [
     {
       icon: Plus,
-      label: "Add Student",
+      label: t("crm.addStudent"),
       gradient: "from-[#0A53C3] to-[#3B82F6]",
       onClick: () => setIsAddModalOpen(true),
     },
     {
       icon: MessageSquare,
-      label: "Send Message",
+      label: t("crm.sendMessage"),
       gradient: "from-emerald-600 to-emerald-400",
       onClick: () => alert("Send Message clicked!"),
     },
     {
       icon: FileText,
-      label: "Generate Report",
+      label: t("crm.generateReport"),
       gradient: "from-purple-600 to-pink-500",
       onClick: () => alert("Generate Report clicked!"),
     },
     {
       icon: Calendar,
-      label: "Schedule Meeting",
+      label: t("crm.scheduleMeeting"),
       gradient: "from-orange-500 to-amber-400",
       onClick: () => alert("/meetings"),
     },
     {
       icon: Download,
-      label: "Export Data",
+      label: t("crm.exportData"),
       gradient: "from-[#0A53C3] to-indigo-400",
       onClick: () => alert("/export"),
     },
     {
       icon: Users,
-      label: "Bulk Email",
+      label: t("crm.bulkEmail"),
       gradient: "from-red-500 to-orange-400",
       onClick: () => alert("/bulk-email"),
     },
@@ -66,7 +68,7 @@ const QuickActions = () => {
             style={{ backgroundColor: "#0A53C3" }}
           />
           <h3 className="text-base font-semibold text-gray-800 dark:text-white">
-            Quick Actions
+            {t("crm.quickActions")}
           </h3>
         </div>
 

@@ -4,11 +4,15 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { BellDot } from "lucide-react";
 import ThemeToggle from "@/context/Theme/ToggleTheme";
+import { useTranslation } from "react-i18next";
+import LanguageToggle from "@/components/translate/LanguageToggle";
 type Props = {
   title: string;
+  showLanguageToggle?: boolean;
 };
 
-const TitleHeader = ({ title }: Props) => {
+const TitleHeader = ({ title, showLanguageToggle = true }: Props) => {
+  const { t } = useTranslation("dashboard");
   const pathname = usePathname();
   const pathParts = pathname.split("/").filter(Boolean);
   const [openNotification, setOpenNotification] = useState(false);
@@ -20,7 +24,9 @@ const TitleHeader = ({ title }: Props) => {
     <>
       <header className="flex justify-between gap-3 border-b border-l border-r border-[#ECECEC] bg-white py-4 px-4 text-lg font-bold dark:bg-[#0A0A0A] dark:text-white sm:px-8">
         <h1 className="">
-          {`${title}`}
+          {t(title === "Dashboard" ? "pageTitle" : title, {
+            defaultValue: title,
+          })}
           <div className="text-xs font-bold text-[#035BBA]">
             {pathParts.map((part, index) => {
               const partialPath = "/" + pathParts.slice(0, index + 1).join("/");
@@ -44,16 +50,16 @@ const TitleHeader = ({ title }: Props) => {
           </div>
         </h1>
 
-        <div className="flex justify-end gap-3 ">
+        <div className="flex items-center justify-end gap-3">
+          {showLanguageToggle && <LanguageToggle />}
           <button
             type="button"
-            className=" dark:bg-[#d5d5d52d] p-3 rounded-[50rem] bg-gray-100 "
+            aria-label={t("notifications.title")}
+            aria-expanded={openNotification}
+            onClick={toggleNotificationVisibility}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 dark:bg-[#d5d5d52d]"
           >
-            <BellDot
-              size={23}
-              className="text-black dark:text-white"
-              onClick={toggleNotificationVisibility}
-            />
+            <BellDot size={20} className="text-black dark:text-white" />
           </button>
           <div className="flex items-center">
             <ThemeToggle />
@@ -70,16 +76,18 @@ const TitleHeader = ({ title }: Props) => {
       animate-fade-in overflow-y-auto"
         >
           <div className="sticky top-0 bg-white dark:bg-[#0f0f0f] px-4 py-3 border-b border-gray-200 dark:border-[#272727] flex justify-between items-center">
-            <h2 className="text-base font-semibold">Notifications</h2>
+            <h2 className="text-base font-semibold">
+              {t("notifications.title")}
+            </h2>
           </div>
 
           <ul className="divide-y divide-gray-100 dark:divide-[#1e1e1e]">
             {[
               {
                 icon: "🧾",
-                title: "New Student Added",
-                desc: "Purchase #PCH-102 created successfully.",
-                time: "5 min ago",
+                title: t("notifications.newStudentAdded"),
+                desc: t("notifications.purchaseCreated"),
+                time: t("notifications.timeAgo"),
               },
             ].map((n, i) => (
               <li

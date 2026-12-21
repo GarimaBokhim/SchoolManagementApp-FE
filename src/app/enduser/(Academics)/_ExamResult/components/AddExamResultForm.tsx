@@ -85,12 +85,13 @@ const AddExamResultForm = ({ form, onClose }: Props) => {
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null)
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<{ [key: number]: string | null }>({})
   const [selectedClassId, setSelectedClassId] = useState<string | undefined>(undefined)
-  const selectedClassName = allClass?.Items?.find(
+  const selectedClassSymbol = allClass?.Items?.find(
     (classItem) => classItem.id === selectedClassId
-  )?.name
-  const classLevel = selectedClassName?.match(/\d+/)?.[0]
+  )?.classSymbol
   const practicalMarksMax =
-    classLevel !== undefined && Number(classLevel) <= 8 ? 50 : 25
+    selectedClassSymbol !== undefined && Number(selectedClassSymbol) <= 11
+      ? 50
+      : 25
   const [assessmentMarks, setAssessmentMarks] = useState<IExamResult['assessmentMarks']>([])
   const [assessmentDrafts, setAssessmentDrafts] = useState<Record<string, string>>({})
 

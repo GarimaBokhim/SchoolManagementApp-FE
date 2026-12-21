@@ -7,8 +7,10 @@ import {
   formatAnnouncementTime,
   formatTimeAgo,
 } from "@/components/helpers/dateTime";
+import { useTranslation } from "react-i18next";
 
 const AnnouncementsSection: React.FC = () => {
+  const { t, i18n } = useTranslation("dashboard");
   const { data, isLoading } = useGetAllAnnouncement();
 
   const announcements = data?.items ?? [];
@@ -20,7 +22,7 @@ const AnnouncementsSection: React.FC = () => {
         <div className="flex items-center gap-2">
           <div className="h-2.5 w-2.5 rounded-full bg-blue-600" />
           <h3 className="font-semibold text-gray-900 dark:text-white">
-            Announcements
+            {t("crm.announcements")}
           </h3>
         </div>
 
@@ -44,7 +46,7 @@ const AnnouncementsSection: React.FC = () => {
           </div>
         ) : announcements.length === 0 ? (
           <div className="flex h-full items-center justify-center text-sm text-gray-500 dark:text-gray-400">
-            No announcements available.
+            {t("crm.noAnnouncements")}
           </div>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-[#1E2A3E]">
@@ -72,7 +74,7 @@ const AnnouncementsSection: React.FC = () => {
 
                       {announcement.isPinned === 0 && (
                         <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-300">
-                          PINNED
+                          {t("crm.pinned")}
                         </span>
                       )}
                     </div>
@@ -84,12 +86,12 @@ const AnnouncementsSection: React.FC = () => {
                     <div className="mt-3 flex flex-wrap gap-4 text-xs text-gray-500 dark:text-gray-400">
                       <div className="flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
-                        {formatAnnouncementTime(announcement.createdAt)}
+                        {formatAnnouncementTime(announcement.createdAt, i18n.language)}
                       </div>
 
                       <div className="flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5" />
-                        {formatTimeAgo(announcement.createdAt)}
+                        {formatTimeAgo(announcement.createdAt, i18n.language)}
                       </div>
                     </div>
                   </div>
@@ -103,7 +105,7 @@ const AnnouncementsSection: React.FC = () => {
       {/* Footer */}
       <div className="sticky bottom-0 border-t border-gray-100 dark:border-[#1E2A3E] bg-white dark:bg-[#161B27] p-4 rounded-b-xl">
         <button className="w-full rounded-lg bg-blue-50 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-300 dark:hover:bg-blue-900/40">
-          View All Announcements
+          {t("crm.viewAllAnnouncements")}
         </button>
       </div>
     </div>
