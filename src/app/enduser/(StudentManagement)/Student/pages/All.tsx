@@ -4,12 +4,14 @@ import AllParent from '../../_Parent/pages/All'
 import AllStudentForm from '../_components/AllStudentForm'
 import AllStudentAttendance from '../../_StudentAttendance/pages/All'
 import AllRegistration from '../../_Registration/pages/All'
+import AllStudentPromote from '../../StudentPromote/pages/All'
 const AllStudent = () => {
   const student = [
     // { id: 'parent', label: 'Parent', color: 'gray' },
     { id: 'student', label: 'Student', color: 'gray' },
     { id: 'attendance', label: 'Attendance', color: 'gray' },
     { id: 'registration', label: 'Registration', color: 'gray' },
+    { id: 'promoteStudent', label: 'Promote Student', color: 'gray' },
   ]
   const [activeReport, setActiveReport] = useState<string>('parent')
 
@@ -31,6 +33,12 @@ const AllStudent = () => {
         return (
           <div className=" text-center">
             <AllRegistration />
+          </div>
+        )
+      case 'promoteStudent':
+        return (
+          <div className=" text-center">
+            <AllStudentPromote />
           </div>
         )
       default:

@@ -12,7 +12,7 @@ const Dashboard: React.FC = () => {
   return (
     <div className=" bg-[#FBFBFB] dark:bg-[#0A0A0A] ">
       <div className="px-6 py-4 flex flex-col gap-4">
-        <div className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-6 text-white shadow-md">
+        <div className="dashboard-banner relative rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-6 text-white shadow-md">
           <div className="grid grid-cols-1 lg:grid-cols-3">
             <DashboardGreeting className="justify-start lg:col-start-3" />
           </div>

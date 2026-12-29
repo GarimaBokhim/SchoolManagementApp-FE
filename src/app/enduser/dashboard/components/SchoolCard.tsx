@@ -106,7 +106,7 @@ export default function SchoolInfoCard({
 
   if (isLoading) {
     return (
-      <div className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-5 shadow-md dark:from-slate-800 dark:to-slate-800 sm:p-6">
+      <div className="dashboard-banner rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-5 shadow-md sm:p-6">
         <div className="grid animate-pulse grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-x-5">
           <div className="h-20 w-20 shrink-0 rounded-full bg-white/20 sm:h-24 sm:w-24 md:row-span-2" />
           <div className="h-7 w-48 max-w-full rounded-lg bg-white/20" />
@@ -121,7 +121,7 @@ export default function SchoolInfoCard({
   }
 
   return (
-    <section className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-5 text-white shadow-md dark:from-slate-800 dark:to-slate-800 sm:p-6">
+    <section className="dashboard-banner relative rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-5 text-white shadow-md sm:p-6">
       <div className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-x-5 md:grid-cols-[6rem_minmax(0,1fr)] xl:grid-cols-[6rem_minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/30 bg-white/15 p-1 sm:h-24 sm:w-24 md:row-span-2">
           {logoUrl && !logoFailed ? (

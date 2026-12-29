@@ -120,15 +120,18 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
 
         marksObtained: data.marksObtained.map((item) => ({
           subjectId: item.subjectId,
-          prMarksObtaineds: item.prMarksObtaineds,
+          ...(!selectedExam?.isAssessment ? { prMarksObtaineds: item.prMarksObtaineds } : {}),
           thMarksObtaineds: item.thMarksObtaineds,
           fullMarks: item.fullMarks,
         })),
-        assessmentMarks: (data.assessmentMarks ?? []).map((item) => ({
-          subjectId: item.subjectId,
-          assessmentTypeId: item.assessmentTypeId,
-          marksObtained: Number(item.marksObtained) || 0,
-        })),
+        assessmentMarks: selectedExam?.isAssessment
+          ? (data.assessmentMarks ?? []).map((item) => ({
+              assessmentId: item.assessmentId ?? '',
+              subjectId: item.subjectId,
+              assessmentTypeId: item.assessmentTypeId,
+              marksObtained: Number(item.marksObtained) || 0,
+            }))
+          : [],
       }
 
       await editExamResult.mutateAsync({ id: ExamResultId, data: transformedData as any })
@@ -281,7 +284,7 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
                   </div>
 
 
-                  <div className="mt-1 md:col-span-2">
+                  {!selectedExam?.isAssessment && <div className="mt-1 md:col-span-2">
 
                     <InputElement
                       label="Practical Marks"
@@ -293,7 +296,7 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
                       placeholder="0.00"
                     />
 
-                  </div>
+                  </div>}
 
 
                   {/* PRACTICAL MARKS */}
@@ -333,7 +336,7 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
 
                 </div>
 
-                <div className="mb-4 rounded-b-lg border border-t-0 border-slate-200 bg-slate-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
+                {selectedExam?.isAssessment && <div className="mb-4 rounded-b-lg border border-t-0 border-slate-200 bg-slate-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
                   <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Assessment marks</h3>
@@ -402,7 +405,7 @@ const EditExamResultForm = ({ form, onClose, ExamResultId }: Props) => {
                     <p className="rounded-md border border-dashed border-slate-300 px-3 py-3 text-center text-sm text-slate-500 dark:border-zinc-600 dark:text-slate-400">No assessments added for this subject.</p>
                   )}
                   {!assessmentTypes.length && <p className="mt-2 text-xs text-amber-600">Assessment types could not be loaded.</p>}
-                </div>
+                </div>}
                 </Fragment>
               )
             })}

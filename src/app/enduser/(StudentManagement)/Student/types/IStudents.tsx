@@ -24,7 +24,8 @@ export interface IStudent {
   enrollmentDate?: string;
   parentId?: string;
 
-  classSectionId?: string | "";
+  classSectionId?: string | null;
+  classSectionName?: string;
   classId: string;
   className: string;
 

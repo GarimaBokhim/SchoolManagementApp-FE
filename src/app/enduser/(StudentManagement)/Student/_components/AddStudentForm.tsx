@@ -8,7 +8,7 @@ import { useRef, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { IStudent } from '../types/IStudents'
 import { IParent } from '../../_Parent/types/IParents'
-import { useAddStudent } from '../hooks'
+import { useAddStudent, useGetSectionsByClass } from '../hooks'
 import toast from 'react-hot-toast'
 import useErrorHandler from '@/components/helpers/ErrorHandling'
 import { useDate } from '@/context/auth/PrimaryDateContext'
@@ -38,6 +38,15 @@ const AddStudentForm = ({ form, onClose }: Props) => {
     string | null
   >(null)
   const [selectedClassId, setSelectedClassId] = useState<string | null>('')
+  const [selectedClassSectionId, setSelectedClassSectionId] = useState<
+    string | null
+  >(null)
+  const {
+    data: classSections,
+    isLoading: isLoadingClassSections,
+    isError: classSectionsError,
+  } = useGetSectionsByClass(selectedClassId)
+  const sectionOptions = classSections?.Items ?? []
   const [genderStatus, setGenderStatus] = useState<number | null>(null)
   const [selectedProvinceId, setSelectedProvinceId] = useState<number | undefined>(0)
   const [selectedDistrictId, setSelectedDistrictId] = useState<number | undefined>(0)
@@ -81,7 +90,9 @@ const AddStudentForm = ({ form, onClose }: Props) => {
       )
       formData.append('parentId', data.parentId ?? '')
       formData.append('classId', data.classId ?? '')
-      formData.append('classSectionId', data.classSectionId ?? '')
+      if (data.classSectionId) {
+        formData.append('classSectionId', data.classSectionId)
+      }
       formData.append('provinceId', String(data.provinceId ?? 0))
       formData.append('districtId', String(data.districtId ?? 0))
       formData.append('municipalityId', String(data.municipalityId ?? 0))
@@ -402,16 +413,53 @@ const AddStudentForm = ({ form, onClose }: Props) => {
                     allClass?.Items?.find((g) => g.id === selectedClassId) ||
                     null
                   }
-                  onSelect={(group) => setSelectedClassId(group?.id ?? null)}
+                  onSelect={(group) => {
+                    const classId = group?.id ?? null
+                    setSelectedClassId(classId)
+                    form.setValue('classId', classId ?? '')
+                    setSelectedClassSectionId(null)
+                    form.setValue('classSectionId', null, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }}
                   getLabel={(g) => g?.name ?? ''}
                   getValue={(g) => g?.id ?? ''}
                 />
-                {/* <InputElement
-                  label="Class Section ID"
-                  form={form}
-                  name="classSectionId"
-                  placeholder="Enter Class Section ID"
-                /> */}
+                {isLoadingClassSections && (
+                  <p className="text-sm text-gray-500">Loading sections...</p>
+                )}
+                {classSectionsError && (
+                  <p className="text-sm text-red-500">
+                    Unable to load sections for this class.
+                  </p>
+                )}
+                {sectionOptions.length > 0 && (
+                  <AppCombobox
+                    value={selectedClassSectionId}
+                    dropDownWidth="w-full"
+                    dropdownPositionClass="absolute"
+                    label="Section"
+                    name="classSectionId"
+                    form={form}
+                    options={sectionOptions}
+                    selected={
+                      sectionOptions.find(
+                        (section) => section.id === selectedClassSectionId
+                      ) ?? null
+                    }
+                    onSelect={(section) => {
+                      const sectionId = section?.id ?? null
+                      setSelectedClassSectionId(sectionId)
+                      form.setValue('classSectionId', sectionId, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }}
+                    getLabel={(section) => section?.classSectionName ?? ''}
+                    getValue={(section) => section?.id ?? ''}
+                  />
+                )}
                 <AppCombobox
                   value={selectedFeeCategoryId}
                   dropDownWidth="w-full"

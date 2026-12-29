@@ -23,6 +23,17 @@
       "elitekhaneypani": "Water management user"
     }
   },
+  "palette": {
+    "choose": "Choose dashboard color",
+    "title": "Dashboard color",
+    "options": {
+      "orange": "Orange",
+      "green": "Green",
+      "blue": "Blue",
+      "purple": "Purple",
+      "sky": "Sky"
+    }
+  },
   "language": {
     "select": "Select language"
   },

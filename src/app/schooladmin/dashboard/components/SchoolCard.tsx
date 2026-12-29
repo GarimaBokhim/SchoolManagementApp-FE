@@ -34,7 +34,7 @@ export default function SchoolInfoCard({ schoolId }: Props) {
 
   if (isLoading) {
     return (
-      <div className="relative bg-green-700  text-white rounded-lg shadow-md overflow-hidden p-6">
+      <div className="dashboard-banner relative bg-gradient-to-r from-blue-700 to-indigo-700 text-white rounded-lg shadow-md p-6">
         <div className="flex gap-4">
           <div className="w-20 h-20 bg-white/20 rounded-full animate-pulse flex-shrink-0" />
           <div className="flex-1 space-y-3">
@@ -51,7 +51,7 @@ export default function SchoolInfoCard({ schoolId }: Props) {
   }
 
   return (
-    <div className="relative bg-gradient-to-r from-[#1877F2] to-[#0A66FF] dark:from-[#0A0A0A] dark:to-[#111] text-white rounded-lg shadow-md overflow-hidden p-6">
+    <div className="dashboard-banner relative bg-gradient-to-r from-blue-700 to-indigo-700 text-white rounded-lg shadow-md p-6">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-center">
       <div className="flex gap-4">
         {/* Left: School Logo */}

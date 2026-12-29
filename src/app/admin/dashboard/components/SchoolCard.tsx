@@ -22,7 +22,7 @@ export default function SchoolInfoCard({ institutionId }: Props) {
     }
   }, [allInstitution, institutionId]);
   return (
-    <div className="relative grid gap-4 rounded-lg bg-gradient-to-r from-green-900 to-green-500 p-8 text-white shadow-md lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-center">
+    <div className="dashboard-banner relative grid gap-4 rounded-lg bg-gradient-to-r from-blue-700 to-indigo-700 p-8 text-white shadow-md lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-center">
       <div>
         <h2 className="text-2xl font-bold">
           {localizeSchoolText(institutionData?.name, i18n.language)}

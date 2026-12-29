@@ -7,7 +7,7 @@ import { AppCombobox } from "@/components/Input/ComboBox";
 import { useEffect, useState, useRef } from "react";
 import { X } from "lucide-react";
 import { IStudent } from "../types/IStudents";
-import { useEditStudent, useGetStudentById } from "../hooks";
+import { useEditStudent, useGetSectionsByClass, useGetStudentById } from "../hooks";
 import toast from "react-hot-toast";
 import useErrorHandler from "@/components/helpers/ErrorHandling";
 import {
@@ -111,8 +111,15 @@ const EditStudentForm = ({ form, onClose, studentId }: Props) => {
   const [selectedDistrictId, setSelectedDistrictId] = useState<number | null>(null);
   const [selectedParentId, setSelectedParentId] = useState<string | null>(null);
   const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
+  const [selectedClassSectionId, setSelectedClassSectionId] = useState<string | null>(null);
   const [selectedFeeCategoryId, setSelectedFeeCategoryId] = useState<string | null>(null);
   const { data: selectedClassDetail } = useGetClassById(selectedClassId ?? '');
+  const {
+    data: classSections,
+    isLoading: isLoadingClassSections,
+    isError: classSectionsError,
+  } = useGetSectionsByClass(selectedClassId);
+  const sectionOptions = classSections?.Items ?? [];
 
   // Fetch ALL parents (no pagination) so mapping works reliably
   const { data: allParents } = useGetAllParents('?IsPagination=false');
@@ -283,6 +290,7 @@ const EditStudentForm = ({ form, onClose, studentId }: Props) => {
       setSelectedParentId(StudentData.parentId ?? null);
       setSelectedVdcId(StudentData.vdcid ?? null);
       setSelectedClassId(StudentData.classId ?? null);
+      setSelectedClassSectionId(StudentData.classSectionId ?? null);
       setSelectedMunicipalityId(StudentData.municipalityId ?? null);
       setSelectedFeeCategoryId(StudentData.feeCategoryId ?? null);
 
@@ -337,7 +345,7 @@ const EditStudentForm = ({ form, onClose, studentId }: Props) => {
       formData.append('provinceId', String(data.provinceId ?? 0));
       formData.append('districtId', String(data.districtId ?? 0));
       formData.append('municipalityId', String(data.municipalityId ?? 0));
-      formData.append('vdcId', String(data.vdcid ?? 0));
+      formData.append('vdcid', String(data.vdcid ?? 0));
       formData.append('wardNumber', String(data.wardNumber ?? 0));
 
       console.log('[EditStudentForm] FormData entries:');
@@ -593,11 +601,47 @@ const EditStudentForm = ({ form, onClose, studentId }: Props) => {
                   onSelect={(group) => {
                     console.log('[EditStudentForm] Class selected:', group);
                     setSelectedClassId(group?.id ?? null);
+                    setSelectedClassSectionId(null);
+                    form.setValue('classSectionId', null);
                     form.setValue('classId', group?.id ?? '');
                   }}
                   getLabel={(g) => g?.name ?? ""}
                   getValue={(g) => g?.id ?? ""}
                 />
+                {isLoadingClassSections && (
+                  <p className="text-sm text-gray-500">Loading sections...</p>
+                )}
+                {classSectionsError && (
+                  <p className="text-sm text-red-500">
+                    Unable to load sections for this class.
+                  </p>
+                )}
+                {sectionOptions.length > 0 && (
+                  <AppCombobox
+                    value={selectedClassSectionId}
+                    dropDownWidth="w-full"
+                    dropdownPositionClass="absolute"
+                    label="Section"
+                    name="classSectionId"
+                    form={form}
+                    options={sectionOptions}
+                    selected={
+                      sectionOptions.find(
+                        (section) => section.id === selectedClassSectionId
+                      ) ?? null
+                    }
+                    onSelect={(section) => {
+                      const sectionId = section?.id ?? null;
+                      setSelectedClassSectionId(sectionId);
+                      form.setValue('classSectionId', sectionId, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                    }}
+                    getLabel={(section) => section?.classSectionName ?? ""}
+                    getValue={(section) => section?.id ?? ""}
+                  />
+                )}
                 <AppCombobox
                   value={selectedFeeCategoryId}
                   dropDownWidth="w-full"

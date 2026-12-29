@@ -118,6 +118,7 @@ export const ProfileCard = ({ profile, isLoading }: ProfileCardProps) => {
             </div>
             <DashboardGreeting
                 language={lang === "np" ? "ne" : "en"}
+                showPalettePicker={false}
                 className="justify-start border-t border-white/20 pt-4 lg:border-l lg:border-t-0 lg:pt-2 lg:pl-5"
             />
             </div>

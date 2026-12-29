@@ -30,6 +30,7 @@ export interface IAssignClass {
 export interface IAssignClassTeacherRequest {
   AcademicTeamId: string
   ClassId: string
+  ClassSectionId: string | null
 }
 
 export interface IClassTeacherDetails {
@@ -46,12 +47,15 @@ export interface IAssignClassTeacherResponse {
 
 export interface IClassSubjectAssignment {
   ClassId: string
+  ClassSectionId: string | null
   SubjectIds: string[]
 }
 
 export interface IAssignedClassSubjectDetails {
   ClassId?: string
   classId?: string
+  ClassSectionId?: string | null
+  classSectionId?: string | null
   ClassName?: string
   className?: string
   SubjectIds?: string[]

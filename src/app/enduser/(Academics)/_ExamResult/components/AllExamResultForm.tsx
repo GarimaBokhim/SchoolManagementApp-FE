@@ -26,6 +26,7 @@ import SchoolMarkSheetSecond from './SchoolMarkSheetSecond'
 import NewGradeSheet from './NewGradeSheet'
 import { IStudent } from '@/app/enduser/(StudentManagement)/Student/types/IStudents'
 import { useGetStudentById } from '@/app/enduser/(StudentManagement)/Student/hooks' // Changed import
+import { useGetAllClass } from '../../Class/hooks'
 
 const formatStudentDisplayName = (s: IStudent | undefined) => {
   if (!s) return ''
@@ -272,6 +273,7 @@ const AllExamResultForm = () => {
   const query = `?pageSize=${paginationParams.pageSize}&pageIndex=${paginationParams.pageIndex}&IsPagination=${paginationParams.isPagination}`
   const [params, setParams] = useState('')
   const { data: allExam } = useGetAllExams()
+  const { data: allClass } = useGetAllClass('?IsPagination=false')
 
   const [showStudentPrint, setShowStudentPrint] = useState(false)
   const [showStudentPrintSecond, setShowStudentPrintSecond] = useState(false)
@@ -507,25 +509,25 @@ const AllExamResultForm = () => {
             </div>
           </div>
           {openFilter && (
-            <div className="mb-6 bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+            <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
               <form
                 onSubmit={form.handleSubmit(onSubmit)}
-                className="flex flex-wrap items-end gap-4 md:gap-6"
+                className="grid grid-cols-1 items-end gap-3 xl:grid-cols-[minmax(390px,1fr)_minmax(220px,0.65fr)_auto]"
               >
-                {/* Date range picker */}
-                <DateRangeFilter
-                  ref={formRef}
-                  form={form}
-                  onSubmit={onSubmit}
-                  setParams={setParams}
-                />
+                <div className="min-w-0">
+                  <DateRangeFilter
+                    ref={formRef}
+                    form={form}
+                    onSubmit={onSubmit}
+                    setParams={setParams}
+                  />
+                </div>
 
-                {/* Student name filter - Simplified for now */}
-                <div className="flex-1 min-w-[240px]">
+                <div className="min-w-0">
                   <input
                     type="text"
                     placeholder="Enter Student ID"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="h-10 w-full rounded-md border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     value={selectedStudentId || ''}
                     onChange={(e) => {
                       const id = e.target.value
@@ -533,13 +535,9 @@ const AllExamResultForm = () => {
                       form.setValue('studentId', id)
                     }}
                   />
-                  <p className="text-xs text-gray-500 mt-1">
-                    Enter Student ID to filter
-                  </p>
                 </div>
 
-                {/* Action buttons */}
-                <div className="flex gap-2 ml-auto">
+                <div className="flex gap-2">
                   <ButtonElement
                     type="submit"
                     text="Filter"
@@ -609,9 +607,36 @@ const AllExamResultForm = () => {
                           <td className="py-3 px-4">{index + 1}</td>
                           <td className="py-3 px-4">
                             {
-                              paginationItems<{ id?: string; name?: string }>(
-                                allExam
-                              ).find((i) => String(i.id) === String(eid))?.name
+                              (() => {
+                                const exam = paginationItems<{
+                                  id?: string
+                                  name?: string
+                                  classId?: string
+                                  ClassId?: string
+                                  className?: string
+                                  ClassName?: string
+                                }>(allExam).find(
+                                  (item) => String(item.id) === String(eid)
+                                )
+                                if (!exam) return 'Unnamed exam'
+
+                                const examName = exam.name?.trim() ?? ''
+                                const examClassId =
+                                  exam.classId ?? exam.ClassId ?? ''
+                                const className =
+                                  exam.className ??
+                                  exam.ClassName ??
+                                  allClass?.Items?.find(
+                                    (classItem) =>
+                                      String(classItem.id) ===
+                                      String(examClassId)
+                                  )?.name ??
+                                  ''
+
+                                return className
+                                  ? `${examName} - ${className}`
+                                  : examName
+                              })()
                             }
                           </td>
                           <td className="py-3 px-4">

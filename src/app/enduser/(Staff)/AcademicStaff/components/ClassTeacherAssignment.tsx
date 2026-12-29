@@ -4,7 +4,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { AppCombobox } from '@/components/Input/ComboBox'
 import { useGetAllClass } from '@/app/enduser/(Academics)/Class/hooks'
 import { IClass } from '@/app/enduser/(Academics)/Class/types/IClass'
-import { useAssignClassTeacher, useGetClassTeacher } from '../hooks'
+import {
+  useAssignClassTeacher,
+  useGetClassTeacher,
+  useGetSectionsByClass,
+} from '../hooks'
 import toast from 'react-hot-toast'
 
 interface ClassTeacherCellProps {
@@ -57,6 +61,7 @@ export const AssignClassTeacherModal = ({
   const { data: assignedClass } = useGetClassTeacher(academicTeamId)
   const assignClassTeacher = useAssignClassTeacher()
   const [selectedClassId, setSelectedClassId] = useState('')
+  const [selectedClassSectionId, setSelectedClassSectionId] = useState('')
 
   const availableClasses = useMemo(
     () =>
@@ -68,6 +73,20 @@ export const AssignClassTeacherModal = ({
   )
   const selectedClass = availableClasses?.find(
     (classItem) => classItem.id === selectedClassId
+  )
+  const {
+    data: sectionsResponse,
+    isLoading: isLoadingSections,
+    isError: isSectionsError,
+    refetch: refetchSections,
+    isFetching: isFetchingSections,
+  } = useGetSectionsByClass(selectedClassId)
+  const sections = sectionsResponse?.Items ?? []
+  const namedSections = sections.filter(
+    (section) => section.classSectionName?.trim()
+  )
+  const selectedSection = namedSections.find(
+    (section) => section.id === selectedClassSectionId
   )
 
   useEffect(() => {
@@ -94,10 +113,16 @@ export const AssignClassTeacherModal = ({
       return
     }
 
+    if (namedSections.length > 0 && !selectedSection) {
+      toast.error('Select a section before assigning this class.')
+      return
+    }
+
     try {
       const response = await assignClassTeacher.mutateAsync({
         AcademicTeamId: academicTeamId,
         ClassId: selectedClassId,
+        ClassSectionId: selectedSection?.id ?? sections[0]?.id ?? null,
       })
       toast.success(response.Message || 'Class teacher assigned successfully.')
       await onAssigned?.()
@@ -155,9 +180,10 @@ export const AssignClassTeacherModal = ({
               value={selectedClassId}
               options={availableClasses}
               selected={selectedClass}
-              onSelect={(classItem) =>
+              onSelect={(classItem) => {
                 setSelectedClassId(classItem?.id ?? '')
-              }
+                setSelectedClassSectionId('')
+              }}
               getLabel={(classItem) => classItem.name}
               getValue={(classItem) => classItem.id ?? ''}
               placeholder="Search classes..."
@@ -168,6 +194,44 @@ export const AssignClassTeacherModal = ({
               No classes are available to assign.
             </p>
           ) : null}
+
+          {selectedClassId && isLoadingSections && (
+            <p className="text-sm text-gray-500">Loading sections...</p>
+          )}
+          {selectedClassId && isSectionsError && (
+            <div role="alert">
+              <p className="mb-2 text-sm text-red-600 dark:text-red-300">
+                Could not load sections for this class.
+              </p>
+              <button
+                type="button"
+                onClick={() => void refetchSections()}
+                disabled={isFetchingSections}
+                className="text-sm font-medium text-teal-700 hover:underline disabled:opacity-50 dark:text-teal-300"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {namedSections.length > 0 && (
+            <AppCombobox
+              label="Section"
+              name="classSectionId"
+              required
+              value={selectedClassSectionId}
+              options={namedSections}
+              selected={selectedSection}
+              onSelect={(section) =>
+                setSelectedClassSectionId(section?.id ?? '')
+              }
+              getLabel={(section) =>
+                section?.classSectionName?.trim() || 'Unnamed section'
+              }
+              getValue={(section) => section?.id ?? ''}
+              placeholder="Search sections..."
+              dropDownWidth="w-full"
+            />
+          )}
         </div>
 
         <footer className="flex justify-end gap-3 rounded-b-2xl border-t border-gray-200 px-6 py-4 dark:border-gray-700">
@@ -187,6 +251,9 @@ export const AssignClassTeacherModal = ({
               !availableClasses?.length ||
               isLoading ||
               isError ||
+              isLoadingSections ||
+              isSectionsError ||
+              (namedSections.length > 0 && !selectedSection) ||
               assignClassTeacher.isPending
             }
             className="rounded-lg bg-teal-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"

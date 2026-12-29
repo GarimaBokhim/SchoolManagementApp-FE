@@ -65,7 +65,7 @@ function DateRangeFilterInner<T extends FieldValues>(
 
 
   const getButtonClass = (value: number) =>
-    `sm:w-[7rem] md:w-[6.5rem] h-10 flex items-center justify-center text-sm border rounded-md transition-all duration-200 transform ${activeRange === value
+    `w-[86px] h-10 flex items-center justify-center whitespace-nowrap text-xs border rounded-md transition-all duration-200 ${activeRange === value
       ? "bg-teal-800 text-white border-teal-500 scale-105"
       : "bg-teal-600 text-white border border-transparent hover:bg-teal-700"
     }`;

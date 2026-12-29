@@ -11,12 +11,40 @@ const StudentEndPoints = {
   filterStudentByDate: '/api/Student/FilterStudents',
   getStudentsByClass: '/api/Student/GetStudentByClass',
   uploadstudents: '/api/Student/upload-students',
+  getSectionsByClass: '/api/Academics/SectionByClass',
 }
 
 const queryKey = 'Students'
 const filterQueryKey = 'filteredStudent'
+type ClassSection = {
+  id: string
+  classSectionName: string
+  classId: string
+}
+
+type ClassSectionsResponse = {
+  Items: ClassSection[]
+}
+
 type StudentUploadResponse = {
   Message?: string
+}
+
+export const useGetSectionsByClass = (classId: string | null) => {
+  return useQuery({
+    queryKey: ['SectionsByClass', classId],
+    queryFn: async (): Promise<ClassSectionsResponse> => {
+      if (!classId) {
+        throw new Error('Class ID is required to get sections')
+      }
+      const response = await api.get<ClassSectionsResponse>(
+        `${StudentEndPoints.getSectionsByClass}/${encodeURIComponent(classId)}`
+      )
+      return response.data
+    },
+    enabled: Boolean(classId),
+    retry: false,
+  })
 }
 
 const normalizeGenderStatus = (raw: unknown): number => {
@@ -80,7 +108,20 @@ const normalizeStudent = (data: unknown): IStudent => {
     address: String(raw.address ?? raw.Address ?? ''),
     enrollmentDate: normalizeStudentDate(raw.enrollmentDate ?? raw.EnrollmentDate),
     parentId: String(raw.parentId ?? raw.ParentId ?? ''),
-    classSectionId: String(raw.classSectionId ?? raw.ClassSectionId ?? ''),
+    classSectionId: String(
+      raw.classSectionId ??
+        raw.ClassSectionId ??
+        raw.sectionId ??
+        raw.SectionId ??
+        ''
+    ),
+    classSectionName: String(
+      raw.classSectionName ??
+        raw.ClassSectionName ??
+        raw.sectionName ??
+        raw.SectionName ??
+        ''
+    ),
     classId: String(raw.classId ?? raw.ClassId ?? ''),
     className: String(raw.className ?? raw.ClassName ?? ''),
     provinceId: Number(raw.provinceId ?? raw.ProvinceId ?? 0),
@@ -231,10 +272,13 @@ export const useFilterStudentByDate = (params?: string) => {
   })
 }
 
-export const useGetStudentByClass = (ClassId: string) => {
+export const useGetStudentByClass = (
+  ClassId: string,
+  includeAll = false
+) => {
   return useQuery({
-    queryKey: [queryKey, ClassId],
-    queryFn: () => fetchStudentsByClass(ClassId),
+    queryKey: [queryKey, ClassId, includeAll],
+    queryFn: () => fetchStudentsByClass(ClassId, includeAll),
     enabled: !!ClassId,
     retry: false,
   })
@@ -247,10 +291,9 @@ export const fetchStudentsByClass = async (
   if (!ClassId.trim()) {
     throw new Error('Class ID is required to get students')
   }
-  const params = new URLSearchParams({ classId: ClassId })
-  if (includeAll) params.set('IsPagination', 'false')
+  const query = includeAll ? '?IsPagination=false' : ''
   const response = await api.get<IPaginationResponse<IStudent>>(
-    `${StudentEndPoints.getStudentsByClass}/${encodeURIComponent(ClassId)}?${params.toString()}`
+    `${StudentEndPoints.getStudentsByClass}/${encodeURIComponent(ClassId)}${query}`
   )
   return normalizeStudentPaginationResponse(response.data)
 }
@@ -265,12 +308,7 @@ export const useUploadStudents = () => {
 
       const response = await api.post(
         StudentEndPoints.uploadstudents,
-        formData,
-        {
-          headers: {
-            'Content-Type': null,
-          },
-        }
+        formData
       )
 
       return response.data
