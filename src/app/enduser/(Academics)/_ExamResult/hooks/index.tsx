@@ -19,6 +19,7 @@ const queryKey = 'ExamResults'
 const filteredExamResultQuery = 'FilteredExamResults'
 
 type ExamResultRequest = {
+  id?: string
   examId: string
   studentId: string
   remarks?: string
@@ -28,7 +29,7 @@ type ExamResultRequest = {
     thMarksObtaineds: number
     fullMarks: number
   }[]
-  assessmentMarks?: { subjectId: string; assessmentTypeId: string; marksObtained: number }[]
+  assessmentMarks?: { assessmentId?: string; subjectId?: string | null; assessmentTypeId?: string | null; marksObtained?: number | null }[]
 }
 
 export const useAddExamResult = () => {
@@ -45,7 +46,12 @@ export const useAddExamResult = () => {
           thMarksObtaineds: item.thMarksObtaineds,
           fullMarks: item.fullMarks
         })),
-        assessmentMarks: data.assessmentMarks ?? [],
+        assessmentMarks: (data.assessmentMarks ?? []).map(item => ({
+          assessmentId: item.assessmentId ?? '',
+          subjectId: item.subjectId ?? null,
+          assessmentTypeId: item.assessmentTypeId ?? null,
+          marksObtained: item.marksObtained ?? null,
+        })),
       }
 
       console.log('Add ExamResult', transformedData)
@@ -113,6 +119,7 @@ export const useEditExamResult = () => {
       }
 
       const transformedData = {
+        id: String(id),
         examId: data.examId,
         studentId: data.studentId,
         remarks: data.remarks,
@@ -122,7 +129,12 @@ export const useEditExamResult = () => {
           thMarksObtaineds: item.thMarksObtaineds,
           fullMarks: item.fullMarks
         })),
-        assessmentMarks: data.assessmentMarks ?? [],
+        assessmentMarks: (data.assessmentMarks ?? []).map(item => ({
+          assessmentId: item.assessmentId ?? '',
+          subjectId: item.subjectId ?? null,
+          assessmentTypeId: item.assessmentTypeId ?? null,
+          marksObtained: item.marksObtained ?? null,
+        })),
       }
 
       const response = await api.patch(
@@ -159,9 +171,10 @@ export const useGetExamResultById = (ExamResultId: string) => {
           fullMarks: item.fullMarks ?? 0,
         })),
         assessmentMarks: (raw.assessmentMarks ?? []).map((item: any) => ({
-          subjectId: item.subjectId,
-          assessmentTypeId: item.assessmentTypeId,
-          marksObtained: item.marksObtained ?? 0,
+          assessmentId: item.assessmentId ?? item.AssessmentId ?? '',
+          subjectId: item.subjectId ?? item.SubjectId ?? '',
+          assessmentTypeId: item.assessmentTypeId ?? item.AssessmentTypeId ?? '',
+          marksObtained: item.marksObtained ?? item.MarksObtained ?? 0,
         })),
       }
     },

@@ -9,10 +9,26 @@ const ClassEndPoints = {
   updateClass: '/api/Academics/UpdateSchoolClass',
   getClassById: '/api/Academics/SchoolClass',
   filterClassByDate: '/api/Academics/FilterSchoolClass',
+  filterSection: '/api/Academics/FilterSection',
+  assignClassSection: '/api/Academics/AssignClassSection',
 }
 
 const queryKey = 'Class'
 const filteredClassQuery = 'FilteredClass'
+
+export type SectionOption = {
+  id: string
+  name: string
+}
+
+type SectionsResponse = {
+  Items: SectionOption[]
+}
+
+type AssignClassSectionRequest = {
+  classId: string
+  sectionId: string
+}
 
 type ClassRequest = {
   name: string
@@ -134,5 +150,32 @@ export const useFilterClassByDate = (params?: string) => {
       return response.data
     },
     retry: false,
+  })
+}
+
+export const useGetAllSections = () => {
+  return useQuery({
+    queryKey: ['Sections', 'FilterSection'],
+    queryFn: async (): Promise<SectionsResponse> => {
+      const response = await api.get<SectionsResponse>(
+        ClassEndPoints.filterSection
+      )
+      return response.data
+    },
+    retry: false,
+  })
+}
+
+export const useAssignClassSection = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation<unknown, Error, AssignClassSectionRequest>({
+    mutationFn: async (data) => {
+      const response = await api.post(ClassEndPoints.assignClassSection, data)
+      return response.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['SectionsByClass'] })
+    },
   })
 }

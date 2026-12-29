@@ -25,7 +25,7 @@ const AddStudent = ({ visible, onClose }: Props) => {
       enrollmentDate: "" as any,
       parentId: "",
       classId: "",
-      classSectionId: "",
+      classSectionId: null,
       provinceId: 0,
       districtId: 0,
       municipalityId: 0,

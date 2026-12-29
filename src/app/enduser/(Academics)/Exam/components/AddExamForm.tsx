@@ -1,5 +1,5 @@
 "use client";
-import { FieldPath, SubmitHandler, UseFormReturn, useFieldArray } from "react-hook-form";
+import { FieldPath, SubmitHandler, UseFormReturn, useFieldArray, useWatch } from "react-hook-form";
 import { InputElement } from "@/components/Input/InputElement";
 import { ButtonElement } from "@/components/Buttons/ButtonElement";
 import { Toast } from "@/components/Toast/toast";
@@ -15,6 +15,7 @@ import { useGetSubjectByClassId } from "../../Subject/hooks";
 import { validateExamSubjects } from "../validators/examValidation";
 import { useExamValidation } from "../hooks/useExamValidation";
 import { useEditExam, useGetExamById } from "../hooks";
+import { AssessmentOption, useGetAssessmentTypes } from "../../_ExamResult/hooks";
 
 type Props = {
   form: UseFormReturn<IExam>;
@@ -34,6 +35,15 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
   const { data: examData } = useGetExamById(ExamId ?? "");
   const { handleError, clearError } = useErrorHandler();
   const { data: allClass } = useGetAllClass("?IsPagination=false");
+  const { data: assessmentTypes = [] } = useGetAssessmentTypes();
+  const [assessmentDrafts, setAssessmentDrafts] = useState<Record<string, string>>({});
+  const [subjectAssessments, setSubjectAssessments] = useState<
+    Record<string, { id?: string; assessmentTypeId: string; fullMarks: number }[]>
+  >({});
+  const isAssessment = useWatch({
+    control: form.control,
+    name: "isAssessment",
+  });
 
   const [selectedClass, setSelectedClass] = useState<string>("");
   const selectedClassSymbol = allClass?.Items?.find(
@@ -49,24 +59,54 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
   useEffect(() => {
     if (!examData) return;
     const subjects =
-      examData.examSubjects ?? (examData as any).ExamSubjectDTOs ?? [];
+      (examData as any).ExamSubjectDTOs ??
+      (examData as any).examSubjectDTOs ??
+      examData.examSubjects ??
+      [];
     form.reset({
-      name: examData.name,
+      name: (examData as any).name,
       examDate: undefined,
-      isfinalExam: examData.isfinalExam,
-      classId: examData.classId,
-      schoolId: examData.schoolId,
+      isfinalExam: (examData as any).isfinalExam ?? false,
+      isAssessment: (examData as any).isAssessment ?? false,
+      classId: (examData as any).classId,
+      schoolId: (examData as any).schoolId ?? "",
       examSubjects: subjects.map((s: any) => ({
         examSubjectId: s.id ?? s.examSubjectId ?? "",
         subjectId: s.subjectId,
-        passMarksPr: s.passMarksPr ?? 0,
-        fullMarksPr: s.fullMarksPr ?? 0,
+        passMarksPr: s.passMarksPr ?? null,
+        fullMarksPr: s.fullMarksPr ?? null,
         passMarksTh: s.passMarksTh ?? 0,
         fullMarksTh: s.fullMarksTh ?? 0,
         examDate: toDateInputValue(s.examDate),
+        assessments: (s.assessments ?? s.Assessments ?? []).map((assessment: any) => ({
+          id: assessment.id ?? assessment.Id,
+          assessmentTypeId:
+            assessment.assessmentTypeId ?? assessment.AssessmentTypeId ?? "",
+          fullMarks: Number(
+            assessment.fullMarks ?? assessment.FullMarks ?? 0
+          ),
+        })),
       })),
     });
-    setSelectedClass(examData.classId);
+    setSubjectAssessments(
+      subjects.reduce((result: Record<string, { id?: string; assessmentTypeId: string; fullMarks: number }[]>, subject: any) => {
+        const subjectId = subject.subjectId;
+        if (subjectId) {
+          result[subjectId] = (subject.assessments ?? subject.Assessments ?? []).map(
+            (assessment: any) => ({
+              id: assessment.id ?? assessment.Id,
+              assessmentTypeId:
+                assessment.assessmentTypeId ?? assessment.AssessmentTypeId ?? "",
+              fullMarks: Number(
+                assessment.fullMarks ?? assessment.FullMarks ?? 0
+              ),
+            })
+          );
+        }
+        return result;
+      }, {})
+    );
+    setSelectedClass((examData as any).classId);
   }, [examData, form]);
 
   const { data: allSubjects, isLoading: subjectsLoading } =
@@ -100,21 +140,21 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
       name: "",
       examDate: undefined,
       isfinalExam: false,
+      isAssessment: false,
       classId: "",
       schoolId: "",
       examSubjects: [],
     });
     setSelectedClass("");
+    setAssessmentDrafts({});
+    setSubjectAssessments({});
     onClose();
   };
 
   const onSubmit: SubmitHandler<IExam> = async (data) => {
     clearError();
 
-    const errors = validateExamSubjects(
-      data.examSubjects,
-      practicalMarksMax
-    );
+    const errors = validateExamSubjects(data.examSubjects, practicalMarksMax, data.isAssessment);
 
     if (errors.length) {
       errors.forEach(({ field, message }) => {
@@ -129,16 +169,28 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
     const examSubjects = (data.examSubjects ?? []).map((s) => ({
       ...(isEdit && s.examSubjectId ? { examSubjectId: s.examSubjectId } : {}),
       subjectId: s.subjectId,
-      passMarksPr: parseFloat(String(s.passMarksPr)),
-      fullMarksPr: parseFloat(String(s.fullMarksPr)),
+      passMarksPr: data.isAssessment ? 0 : (s.passMarksPr == null ? 0 : parseFloat(String(s.passMarksPr))),
+      fullMarksPr: data.isAssessment ? 0 : (s.fullMarksPr == null ? 0 : parseFloat(String(s.fullMarksPr))),
       passMarksTh: parseFloat(String(s.passMarksTh)),
       fullMarksTh: parseFloat(String(s.fullMarksTh)),
       examDate: s.examDate ? new Date(s.examDate).toISOString() : "",
+      ...(data.isAssessment
+        ? {
+            assessments: (subjectAssessments[s.subjectId] ?? []).map(
+              (assessment) => ({
+                ...(isEdit && assessment.id ? { id: assessment.id } : {}),
+                assessmentTypeId: assessment.assessmentTypeId,
+                fullMarks: Number(assessment.fullMarks),
+              })
+            ),
+          }
+        : {}),
     }));
     const formattedData = {
       ...(isEdit ? { id: ExamId } : {}),
       name: data.name,
       isfinalExam: data.isfinalExam || false,
+      isAssessment: data.isAssessment || false,
       classId: data.classId,
       ...(isEdit
         ? { updateExamSubjectDTOs: examSubjects }
@@ -195,6 +247,27 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
               required
             />
 
+            <label
+              className={`group flex min-h-[46px] cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-2 text-sm transition-colors focus-within:ring-2 focus-within:ring-blue-500/30 ${
+                isAssessment
+                  ? "border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-200"
+                  : "border-gray-200 bg-white text-gray-700 hover:border-blue-200 hover:bg-blue-50/50 dark:border-zinc-600 dark:bg-zinc-800/60 dark:text-gray-200 dark:hover:border-blue-800 dark:hover:bg-blue-950/20"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={Boolean(isAssessment)}
+                onChange={(event) => form.setValue("isAssessment", event.target.checked, { shouldValidate: true })}
+                className="h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 accent-blue-600"
+              />
+              <span className="min-w-0">
+                <span className="block font-medium leading-5">Assessment</span>
+                <span className="block text-xs leading-4 text-gray-500 dark:text-gray-400">
+                  No practical marks
+                </span>
+              </span>
+            </label>
+
             <div className="relative z-0">
               <AppCombobox
                 label="Class"
@@ -243,6 +316,11 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
             )}
 
             {fields.map((field, index) => (
+              (() => {
+                const subjectId = form.watch(`examSubjects.${index}.subjectId`) ?? "";
+                const assessments = subjectAssessments[subjectId] ?? [];
+
+                return (
               <div
                 key={field.id}
                 className="relative border border-gray-200 dark:border-zinc-600 rounded-lg p-4 mb-3"
@@ -263,7 +341,7 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
                   )?.subjectName ?? `Subject ${index + 1}`}
                 </p>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className={`grid grid-cols-1 md:grid-cols-2 ${isAssessment ? "lg:grid-cols-2" : "lg:grid-cols-4"} gap-4`}>
                   <InputElement
                     label="Exam Date"
                     form={form}
@@ -296,7 +374,7 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
                     required
                   />
 
-                  <InputElement
+                  {!isAssessment && <InputElement
                     label="Full Marks (Practical)"
                     form={form}
                     name={`examSubjects.${index}.fullMarksPr`}
@@ -305,9 +383,9 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
                     min={0}
                     max={practicalMarksMax}
                     placeholder="0.00"
-                  />
+                  />}
 
-                  <InputElement
+                  {!isAssessment && <InputElement
                     label="Pass Marks (Practical)"
                     form={form}
                     name={`examSubjects.${index}.passMarksPr`}
@@ -316,9 +394,130 @@ const AddExamForm = ({ form, onClose, ExamId }: Props) => {
                     min={0}
                     max={practicalMarksMax}
                     placeholder="0.00"
-                  />
+                  />}
                 </div>
+                {isAssessment && (
+                  <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-zinc-600 dark:bg-zinc-800/40">
+                    <div className="mb-3 flex items-center gap-2">
+                      <div className="min-w-0 flex-1">
+                        <AppCombobox<AssessmentOption>
+                          name={`assessmentType.${field.id}`}
+                          label="Assessment type"
+                          placeholder="Assessment type"
+                          dropdownPositionClass="absolute top-full left-0 right-0 mt-1"
+                          options={assessmentTypes.filter(
+                            (option) =>
+                              !assessments
+                                .some((assessment) => assessment.assessmentTypeId === option.id)
+                          )}
+                          value={assessmentDrafts[field.id] ?? ""}
+                          selected={
+                            assessmentTypes.find(
+                              (option) => option.id === assessmentDrafts[field.id]
+                            ) ?? undefined
+                          }
+                          onSelect={(option) =>
+                            setAssessmentDrafts((previous) => ({
+                              ...previous,
+                              [field.id]: option?.id ?? "",
+                            }))
+                          }
+                          getLabel={(option) => option.name}
+                          getValue={(option) => option.id}
+                        />
+                      </div>
+                      <ButtonElement
+                        type="button"
+                        text="Add"
+                        onClick={() => {
+                          const assessmentTypeId = assessmentDrafts[field.id];
+                          if (!subjectId || !assessmentTypeId) return;
+
+                          setSubjectAssessments((previous) => ({
+                            ...previous,
+                            [subjectId]: [
+                              ...(previous[subjectId] ?? []),
+                              { assessmentTypeId, fullMarks: 0 },
+                            ],
+                          }));
+                          setAssessmentDrafts((previous) => ({
+                            ...previous,
+                            [field.id]: "",
+                          }));
+                        }}
+                      />
+                    </div>
+
+                    {assessments.length > 0 ? (
+                      <div className="space-y-2">
+                        {assessments.map(
+                          (assessment, assessmentIndex) => (
+                            <div
+                              key={`${assessment.assessmentTypeId}-${assessmentIndex}`}
+                              className="grid grid-cols-1 items-center gap-3 rounded-md bg-white p-3 dark:bg-zinc-900 sm:grid-cols-[minmax(0,1fr)_18rem_auto]"
+                            >
+                              <span className="text-sm font-medium">
+                                {assessmentTypes.find(
+                                  (option) => option.id === assessment.assessmentTypeId
+                                )?.name ?? "Assessment"}
+                              </span>
+                              <label className="flex flex-col gap-1 text-sm font-medium text-gray-600 dark:text-gray-300">
+                                Full Marks
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  min={0}
+                                  value={assessment.fullMarks}
+                                  autoFocus={assessmentIndex === assessments.length - 1}
+                                  onChange={(event) => {
+                                    const fullMarks = Number(event.target.value);
+                                    setSubjectAssessments((previous) => ({
+                                      ...previous,
+                                      [subjectId]: (previous[subjectId] ?? []).map(
+                                        (item, itemIndex) =>
+                                          itemIndex === assessmentIndex
+                                            ? { ...item, fullMarks }
+                                            : item
+                                      ),
+                                    }));
+                                  }}
+                                  className="w-full rounded-lg border-2 border-blue-300 bg-white px-3 py-2.5 text-base text-gray-900 outline-none ring-0 transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 dark:border-blue-700 dark:bg-zinc-800 dark:text-white"
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                aria-label="Remove assessment"
+                                onClick={() => {
+                                  setSubjectAssessments((previous) => ({
+                                    ...previous,
+                                    [subjectId]: (previous[subjectId] ?? []).filter(
+                                      (_, itemIndex) => itemIndex !== assessmentIndex
+                                    ),
+                                  }));
+                                }}
+                                className="rounded-md p-2 text-slate-400 hover:text-red-600"
+                              >
+                                <X size={16} />
+                              </button>
+                            </div>
+                          )
+                        )}
+                      </div>
+                    ) : (
+                      <p className="rounded-md border border-dashed border-gray-300 px-3 py-3 text-center text-sm text-gray-500 dark:border-zinc-600">
+                        No assessments added yet.
+                      </p>
+                    )}
+                    {!assessmentTypes.length && (
+                      <p className="mt-2 text-xs text-amber-600">
+                        Assessment types could not be loaded.
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
+                );
+              })()
             ))}
           </div>
 

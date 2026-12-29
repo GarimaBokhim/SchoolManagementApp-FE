@@ -19,6 +19,7 @@ const AddExam = ({ visible, onClose }: Props) => {
       classId: "",
       schoolId: "",       //  was missing — caused silent validation block
       isfinalExam: false,
+      isAssessment: false,
       examSubjects: [],   //  was missing — fieldArray needs an empty array default
     },
   });

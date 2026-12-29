@@ -11,6 +11,7 @@ export interface IExamResult {
     fullMarks: number
   }[]
   assessmentMarks?: {
+    assessmentId?: string
     subjectId: string
     assessmentTypeId: string
     marksObtained: number
@@ -31,6 +32,7 @@ export interface IExamUpdateResult {
     fullMarks: number
   }[]
   assessmentMarks: {
+    assessmentId?: string
     subjectId: string
     assessmentTypeId: string
     marksObtained: number

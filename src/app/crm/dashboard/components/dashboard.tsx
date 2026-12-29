@@ -73,7 +73,7 @@ const Dashboard: React.FC = () => {
           <SchoolInfoCard schoolId={schoolId} />
         ) : (
           <div className="space-y-4">
-            <div className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-6 text-white shadow-md">
+            <div className="dashboard-banner relative rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 p-6 text-white shadow-md">
               <div className="grid grid-cols-1 lg:grid-cols-3">
                 <DashboardGreeting className="justify-start lg:col-start-3" />
               </div>

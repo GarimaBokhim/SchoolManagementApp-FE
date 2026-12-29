@@ -5,9 +5,13 @@ import { useEffect, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { ButtonElement } from '@/components/Buttons/ButtonElement'
 import { useGetAllClass } from '@/app/enduser/(Academics)/Class/hooks'
-import { useGetSubjectByClassId } from '@/app/enduser/(Academics)/Subject/hooks'
+import {
+  useGetSubjectByClassId,
+  useGetSubjectBySectionId,
+} from '@/app/enduser/(Academics)/Subject/hooks'
 import { IClass } from '@/app/enduser/(Academics)/Class/types/IClass'
 import { ISubjectByClass } from '@/app/enduser/(Academics)/Subject/types/ISubjects'
+import { AppCombobox } from '@/components/Input/ComboBox'
 import {
   IAssignClass,
   IAssignedClassDetails,
@@ -17,6 +21,7 @@ import {
   useAssignClass,
   useUnassignClass,
   useGetClassWithSubjectByAcademicTeam,
+  useGetSectionsByClass,
 } from '../hooks'
 import toast from 'react-hot-toast'
 
@@ -27,14 +32,21 @@ interface Props {
 }
 
 type SubjectSelection = Record<string, string[]>
+const assignmentKey = (classId: string, sectionId?: string | null) =>
+  `${classId}::${sectionId ?? ''}`
 
 const getAssignedSubjects = (items: IAssignedClassDetails[]) => {
   const assignments: SubjectSelection = {}
 
-  const addAssignment = (classId?: string, subjectIds: string[] = []) => {
+  const addAssignment = (
+    classId?: string,
+    subjectIds: string[] = [],
+    sectionId?: string | null
+  ) => {
     if (!classId) return
-    assignments[classId] = Array.from(
-      new Set([...(assignments[classId] ?? []), ...subjectIds])
+    const key = assignmentKey(classId, sectionId)
+    assignments[key] = Array.from(
+      new Set([...(assignments[key] ?? []), ...subjectIds])
     )
   }
 
@@ -50,21 +62,35 @@ const getAssignedSubjects = (items: IAssignedClassDetails[]) => {
 
       addAssignment(
         assignment.ClassId ?? assignment.classId,
-        subjectIds
+        subjectIds,
+        assignment.ClassSectionId ?? assignment.classSectionId
       )
     })
 
     const classIds = item.ClassIds ?? item.classIds ?? []
     classIds.forEach((classId) =>
-      addAssignment(classId, item.SubjectIds ?? item.subjectIds ?? [])
+      addAssignment(classId, item.SubjectIds ?? item.subjectIds ?? [], null)
     )
     addAssignment(
       item.ClassId ?? item.classId,
-      item.SubjectIds ?? item.subjectIds ?? []
+      item.SubjectIds ?? item.subjectIds ?? [],
+      null
     )
   })
 
   return assignments
+}
+
+const getAssignedSections = (items: IAssignedClassDetails[]) => {
+  const sections: Record<string, string> = {}
+  items.forEach((item) => {
+    ;(item.Classes ?? item.classes ?? []).forEach((assignment) => {
+      const classId = assignment.ClassId ?? assignment.classId
+      const sectionId = assignment.ClassSectionId ?? assignment.classSectionId
+      if (classId && sectionId && !sections[classId]) sections[classId] = sectionId
+    })
+  })
+  return sections
 }
 
 interface ClassSubjectsProps {
@@ -76,6 +102,8 @@ interface ClassSubjectsProps {
   onClassChange: (checked: boolean) => void
   onSubjectChange: (subjectId: string, checked: boolean) => void
   onToggleExpand: () => void
+  selectedSectionId: string
+  onSectionChange: (sectionId: string) => void
 }
 
 const ClassSubjects = ({
@@ -87,12 +115,29 @@ const ClassSubjects = ({
   onClassChange,
   onSubjectChange,
   onToggleExpand,
+  selectedSectionId,
+  onSectionChange,
 }: ClassSubjectsProps) => {
+  const {
+    data: sectionResponse,
+    isLoading: sectionsLoading,
+    isError: sectionsError,
+  } = useGetSectionsByClass(expanded ? classId : '')
+  const sections = sectionResponse?.Items ?? []
+  const canLoadSubjects = expanded && !sectionsLoading && !sectionsError &&
+    (sections.length === 0 || Boolean(selectedSectionId))
+  const classSubjects = useGetSubjectByClassId(
+    canLoadSubjects && sections.length === 0 ? classId : undefined
+  )
+  const sectionSubjects = useGetSubjectBySectionId(
+    canLoadSubjects && sections.length > 0 ? selectedSectionId : undefined
+  )
+  const subjectsQuery = sections.length > 0 ? sectionSubjects : classSubjects
   const {
     data: subjects,
     isLoading,
     isError,
-  } = useGetSubjectByClassId(expanded ? classId : undefined)
+  } = subjectsQuery
 
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-600 dark:bg-[#353535]">
@@ -120,20 +165,46 @@ const ClassSubjects = ({
 
       {expanded && (
         <div className="space-y-1 border-t border-gray-200 bg-gray-50 px-4 py-2 dark:border-gray-600 dark:bg-[#2f2f2f]">
-          {isLoading && (
+          {sectionsLoading && (
+            <p className="text-sm text-gray-500">Loading sections...</p>
+          )}
+          {sectionsError && (
+            <p role="alert" className="text-sm text-red-600">
+              Could not load sections for this class.
+            </p>
+          )}
+          {!sectionsLoading && !sectionsError && sections.length > 0 && (
+            <AppCombobox
+              label="Section"
+              name={`classSection-${classId}`}
+              required
+              value={selectedSectionId}
+              options={sections}
+              selected={sections.find((section) => section.id === selectedSectionId)}
+              onSelect={(section) => onSectionChange(section?.id ?? '')}
+              getLabel={(section) => section.classSectionName || 'Unnamed section'}
+              getValue={(section) => section.id}
+              placeholder="Select a section..."
+              dropDownWidth="w-full"
+            />
+          )}
+          {!sectionsLoading && !sectionsError && sections.length > 0 && !selectedSectionId && (
+            <p className="text-sm text-gray-500">Select a section to load subjects.</p>
+          )}
+          {canLoadSubjects && isLoading && (
             <p className="text-sm text-gray-500">Loading subjects...</p>
           )}
-          {isError && (
+          {canLoadSubjects && isError && (
             <p className="text-sm text-red-600">
               Could not load subjects for this class.
             </p>
           )}
-          {!isLoading && !isError && subjects?.length === 0 && (
+          {canLoadSubjects && !isLoading && !isError && subjects?.length === 0 && (
             <p className="text-sm text-gray-500">
               No subjects found for this class.
             </p>
           )}
-          {subjects?.map((subject: ISubjectByClass) => (
+          {canLoadSubjects && subjects?.map((subject: ISubjectByClass) => (
             <label
               key={subject.id}
               className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm text-gray-700 hover:bg-white dark:text-gray-200 dark:hover:bg-[#454545]"
@@ -171,6 +242,7 @@ const AssignClass = ({ teacherId, visible, onClose }: Props) => {
   const [selectedSubjects, setSelectedSubjects] = useState<SubjectSelection>(
     {}
   )
+  const [selectedSections, setSelectedSections] = useState<Record<string, string>>({})
   const [expandedClassId, setExpandedClassId] = useState<string | null>(null)
   const [hasLoadedAssignments, setHasLoadedAssignments] = useState(false)
   const isSaving = assignClass.isPending || unassignClass.isPending
@@ -179,13 +251,19 @@ const AssignClass = ({ teacherId, visible, onClose }: Props) => {
     if (classLoading || assignedLoading || !assignedClasses) return
 
     const assignments = getAssignedSubjects(assignedClasses)
+    const sections = getAssignedSections(assignedClasses)
     setInitialAssignments(assignments)
     setSelectedSubjects(assignments)
-    setSelectedClasses(Object.keys(assignments))
+    setSelectedSections(sections)
+    setSelectedClasses(
+      Array.from(
+        new Set(Object.keys(assignments).map((key) => key.split('::', 1)[0]))
+      )
+    )
     setExpandedClassId(
-      Object.keys(assignments)[0] ??
-        allClass?.Items?.find((classItem) => classItem.id)?.id ??
-        null
+      Object.keys(assignments)[0]?.split('::', 1)[0] ??
+      allClass?.Items?.find((classItem) => classItem.id)?.id ??
+      null
     )
     setHasLoadedAssignments(true)
   }, [allClass?.Items, assignedClasses, assignedLoading, classLoading])
@@ -201,16 +279,18 @@ const AssignClass = ({ teacherId, visible, onClose }: Props) => {
 
   const toggleSubject = (
     classId: string,
+    sectionId: string | null,
     subjectId: string,
     checked: boolean
   ) => {
+    const key = assignmentKey(classId, sectionId)
     setSelectedSubjects((current) => {
-      const currentIds = current[classId] ?? []
+      const currentIds = current[key] ?? []
       const subjectIds = checked
         ? Array.from(new Set([...currentIds, subjectId]))
         : currentIds.filter((id) => id !== subjectId)
 
-      return { ...current, [classId]: subjectIds }
+      return { ...current, [key]: subjectIds }
     })
 
     if (checked) {
@@ -225,30 +305,42 @@ const AssignClass = ({ teacherId, visible, onClose }: Props) => {
     const assignmentsToRemove: IClassSubjectAssignment[] = []
 
     selectedClasses.forEach((classId) => {
-      const originalIds = initialAssignments[classId] ?? []
-      const selectedIds = selectedSubjects[classId] ?? []
-      const subjectIds = initialAssignments[classId]
+      const sectionId = selectedSections[classId] || null
+      const key = assignmentKey(classId, sectionId)
+      const originalIds = initialAssignments[key] ?? []
+      const selectedIds = selectedSubjects[key] ?? []
+      const subjectIds = initialAssignments[key]
         ? selectedIds.filter((id) => !originalIds.includes(id))
         : selectedIds
 
-      if (!initialAssignments[classId] || subjectIds.length > 0) {
-        assignmentsToAdd.push({ ClassId: classId, SubjectIds: subjectIds })
+      if (!initialAssignments[key] || subjectIds.length > 0) {
+        assignmentsToAdd.push({
+          ClassId: classId,
+          ClassSectionId: sectionId,
+          SubjectIds: subjectIds,
+        })
       }
     })
 
-    Object.entries(initialAssignments).forEach(([classId, originalIds]) => {
+    Object.entries(initialAssignments).forEach(([key, originalIds]) => {
+      const [classId, sectionId] = key.split('::')
       if (!selectedClasses.includes(classId)) {
         assignmentsToRemove.push({
           ClassId: classId,
+          ClassSectionId: sectionId || null,
           SubjectIds: originalIds,
         })
         return
       }
 
-      const selectedIds = selectedSubjects[classId] ?? []
+      const selectedIds = selectedSubjects[key] ?? []
       const subjectIds = originalIds.filter((id) => !selectedIds.includes(id))
       if (subjectIds.length > 0) {
-        assignmentsToRemove.push({ ClassId: classId, SubjectIds: subjectIds })
+        assignmentsToRemove.push({
+          ClassId: classId,
+          ClassSectionId: sectionId || null,
+          SubjectIds: subjectIds,
+        })
       }
     })
 
@@ -337,12 +429,28 @@ const AssignClass = ({ teacherId, visible, onClose }: Props) => {
                     className={classItem.name}
                     expanded={expanded}
                     checked={checked}
-                    selectedSubjectIds={selectedSubjects[classId] ?? []}
+                    selectedSubjectIds={
+                      selectedSubjects[
+                        assignmentKey(classId, selectedSections[classId] || null)
+                      ] ?? []
+                    }
+                    selectedSectionId={selectedSections[classId] ?? ''}
+                    onSectionChange={(sectionId) =>
+                      setSelectedSections((current) => ({
+                        ...current,
+                        [classId]: sectionId,
+                      }))
+                    }
                     onClassChange={(nextChecked) =>
                       toggleClass(classId, nextChecked)
                     }
                     onSubjectChange={(subjectId, nextChecked) =>
-                      toggleSubject(classId, subjectId, nextChecked)
+                      toggleSubject(
+                        classId,
+                        selectedSections[classId] || null,
+                        subjectId,
+                        nextChecked
+                      )
                     }
                     onToggleExpand={() =>
                       setExpandedClassId((current) =>

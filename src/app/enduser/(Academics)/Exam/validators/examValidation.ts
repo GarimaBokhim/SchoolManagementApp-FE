@@ -7,7 +7,8 @@ export type ValidationError = {
 
 export function validateExamSubjects(
   subjects: IExam["examSubjects"],
-  practicalMarksMax = 25
+  practicalMarksMax = 25,
+  isAssessment = false
 ): ValidationError[] {
   const errors: ValidationError[] = [];
 
@@ -27,7 +28,7 @@ export function validateExamSubjects(
       },
     ];
 
-    const practicalFields = [
+    const practicalFields = isAssessment ? [] : [
       {
         value: Number(subject.fullMarksPr),
         field: `examSubjects.${index}.fullMarksPr`,
@@ -61,7 +62,7 @@ export function validateExamSubjects(
       });
     }
 
-    if (
+    if (!isAssessment &&
       Number(subject.passMarksPr) <= practicalMarksMax &&
       Number(subject.passMarksPr) > Number(subject.fullMarksPr)
     ) {

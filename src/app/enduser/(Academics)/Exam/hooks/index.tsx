@@ -17,6 +17,7 @@ type ExamRequest = {
   id?: string;
   name: string;
   isfinalExam: boolean;
+  isAssessment: boolean;
   classId: string;
   examSubjects?: IExamSubjects[];
   updateExamSubjectDTOs?: (IExamSubjects & { examSubjectId?: string })[];
@@ -25,11 +26,12 @@ type ExamRequest = {
 type IExamSubjects = {
   examSubjectId?: string;
   subjectId: string;
-  passMarksPr: number;
-  fullMarksPr: number;
+  passMarksPr: number | null;
+  fullMarksPr: number | null;
   passMarksTh: number;
   fullMarksTh: number;
   examDate: string;
+  assessments?: { id?: string; assessmentTypeId: string; fullMarks: number }[];
 };
 
 export const useAddExam = () => {

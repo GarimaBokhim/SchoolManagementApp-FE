@@ -9,6 +9,7 @@ const SubjectEndPoints = {
   updateSubjects: "/api/Academics/UpdateSubject",
   getSubjectsById: "/api/Academics",
   getSubjectByClass: "/api/Academics/SubjectByClass",
+  getSubjectBySection: "/api/Academics/SubjectBySectionId",
   filterSubjectByDate: "/api/Academics/FilterSubject",
 };
 
@@ -184,6 +185,26 @@ export const useGetSubjectByClassId = (classId?: string, examId?: string) => {
       return response.data;
     },
     enabled: !!classId || !!examId,
+    staleTime: 0,
+    retry: false,
+  });
+};
+
+export const useGetSubjectBySectionId = (sectionId?: string) => {
+  return useQuery({
+    queryKey: ["SubjectsBySection", sectionId],
+    queryFn: async (): Promise<ISubjectByClass[]> => {
+      if (!sectionId) {
+        throw new Error("Section ID is required to get Subjects");
+      }
+
+      const params = new URLSearchParams({ SectionId: sectionId });
+      const response = await api.get<ISubjectByClass[]>(
+        `${SubjectEndPoints.getSubjectBySection}?${params.toString()}`
+      );
+      return response.data;
+    },
+    enabled: Boolean(sectionId),
     staleTime: 0,
     retry: false,
   });

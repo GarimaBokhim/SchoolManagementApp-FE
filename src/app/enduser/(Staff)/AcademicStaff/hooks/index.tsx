@@ -26,12 +26,24 @@ const AcademicTeamEndPoints = {
     '/api/StaffControllers/ClassWithSubjectByAcademicTeam',
   assignClassTeacher: '/api/StaffControllers/AssignClassTeacher',
   classTeacher: '/api/StaffControllers/ClassTeacher',
+  sectionsByClass: '/api/Academics/SectionByClass',
 }
 
 const queryKey = 'AcademicTeams'
 const filterAcademicTeamQueryKey = 'filteredAcademicTeam'
 const AssignQueryKey = 'assignedClass'
 const ClassTeacherQueryKey = 'classTeacher'
+
+interface IClassSection {
+  id: string
+  classId: string
+  classSectionName: string
+}
+
+interface IClassSectionsResponse {
+  Items: IClassSection[]
+}
+
 type AcademicTeamRequest = {
   id?: string
   email: string
@@ -267,6 +279,24 @@ export const useGetClassTeacher = (academicTeamId: string) => {
     },
     enabled: Boolean(academicTeamId),
     staleTime: 0,
+    retry: false,
+  })
+}
+
+export const useGetSectionsByClass = (classId: string) => {
+  return useQuery({
+    queryKey: ['SectionsByClass', classId],
+    queryFn: async (): Promise<IClassSectionsResponse> => {
+      if (!classId) {
+        throw new Error('Class ID is required to get sections')
+      }
+
+      const response = await api.get<IClassSectionsResponse>(
+        `${AcademicTeamEndPoints.sectionsByClass}/${encodeURIComponent(classId)}`
+      )
+      return response.data
+    },
+    enabled: Boolean(classId),
     retry: false,
   })
 }

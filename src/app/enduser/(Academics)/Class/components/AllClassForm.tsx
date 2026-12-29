@@ -8,7 +8,7 @@ import { ButtonElement } from "@/components/Buttons/ButtonElement";
 import toast, { Toaster } from "react-hot-toast";
 import useErrorHandler from "@/components/helpers/ErrorHandling";
 import { Toast } from "@/components/Toast/toast";
-import { Edit, Filter, MoreVertical, Plus, RotateCcw, Trash } from "lucide-react";
+import { Edit, Filter, ListPlus, MoreVertical, Plus, RotateCcw, Trash } from "lucide-react";
 import EditClass from "../pages/Edit";
 import DateRangeFilter, {
   DateRangeFilterRef,
@@ -20,21 +20,26 @@ import useMenuPermissionData from "@/app/SuperAdmin/navigation/hooks/useMenuPerm
 import AddClass from "../pages/Add";
 import DeleteComponents from "@/components/DeleteComponent/DeleteComponents";
 import { PrintIDCardButton } from "../../../(StudentManagement)/Student/_components/idcardprint";
+import AssignClassSectionModal from "./AssignClassSectionModal";
 
 interface ClassActionMenuProps {
   schoolClass: IClass;
   canEdit: boolean;
   canDelete: boolean;
+  canAssign: boolean;
   onEdit: (schoolClass: IClass) => void;
   onDelete: (schoolClass: IClass) => void;
+  onAssign: (schoolClass: IClass) => void;
 }
 
 const ClassActionMenu = ({
   schoolClass,
   canEdit,
   canDelete,
+  canAssign,
   onEdit,
   onDelete,
+  onAssign,
 }: ClassActionMenuProps) => {
   const [open, setOpen] = useState(false);
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
@@ -45,7 +50,7 @@ const ClassActionMenu = ({
     if (!buttonRef.current) return;
 
     const rect = buttonRef.current.getBoundingClientRect();
-    const menuHeight = 88;
+    const menuHeight = 128;
     const menuWidth = 210;
     const openUpward = window.innerHeight - rect.bottom < menuHeight + 8;
 
@@ -142,6 +147,17 @@ const ClassActionMenu = ({
               <Trash size={14} /> Delete
             </button>
           )}
+          {canAssign && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!schoolClass.id}
+              onClick={() => runAction(() => onAssign(schoolClass))}
+              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+            >
+              <ListPlus size={14} /> Assign Section
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -173,6 +189,7 @@ const AllClassForm = ({ onDataFromChild }: Props) => {
   const { canEdit, canDelete, canAdd } = useMenuPermissionData(menuStatus);
   const [selectedId, setSelectedId] = useState<string>("");
   const [deleteTarget, setDeleteTarget] = useState<IClass | null>(null);
+  const [assignTarget, setAssignTarget] = useState<IClass | null>(null);
   const query = `?pageSize=${paginationParams.pageSize}&pageIndex=${paginationParams.pageIndex}&IsPagination=${paginationParams.isPagination}`;
   const [params, setParams] = useState("");
   const handleSubmit = useForm<SearchParam>({
@@ -374,11 +391,13 @@ const AllClassForm = ({ onDataFromChild }: Props) => {
                             schoolClass={Class}
                             canEdit={canEdit}
                             canDelete={canDelete}
+                            canAssign={canEdit}
                             onEdit={(selectedClass) => {
                               setSelectedId(selectedClass.id ?? "");
                               setShowClass(true);
                             }}
                             onDelete={setDeleteTarget}
+                            onAssign={setAssignTarget}
                           />
                         </td>
                       </tr>
@@ -401,6 +420,14 @@ const AllClassForm = ({ onDataFromChild }: Props) => {
                 ClassId={selectedId}
                 visible={showClass}
                 onClose={() => setShowClass(false)}
+              />
+            )}
+
+            {assignTarget && (
+              <AssignClassSectionModal
+                key={assignTarget.id}
+                schoolClass={assignTarget}
+                onClose={() => setAssignTarget(null)}
               />
             )}
 

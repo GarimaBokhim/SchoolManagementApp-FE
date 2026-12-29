@@ -43,6 +43,8 @@ import {
   Globe,
   Search,
   X,
+  ChartNoAxesCombined
+
 } from 'lucide-react'
 import { ISidebar } from '@/types/ISidebar'
 import { usePermissions } from '@/context/auth/PermissionContext'
@@ -264,6 +266,7 @@ const Sidebar: React.FC<Props> = ({
     Communication: MessageSquare,
     SetUp: Settings,
     Portal: Globe,
+    'Assessment Analysis': ChartNoAxesCombined,
 
   }
 
@@ -302,27 +305,27 @@ const Sidebar: React.FC<Props> = ({
   const normalizedSearch = searchQuery.trim().toLocaleLowerCase()
   const searchResults = normalizedSearch
     ? visibleNavLinks.flatMap((item) =>
-        item.subItems.flatMap((subItem, index) => {
-          const resultUrl =
-            typeof subItem.targetUrl === 'string' ? subItem.targetUrl.trim() : ''
-          const translatedName = translateMenuLabel(
-            subItem.name,
-            subItem.routeName
-          )
-          const matchesQuery =
-            subItem.name.toLocaleLowerCase().includes(normalizedSearch) ||
-            translatedName.toLocaleLowerCase().includes(normalizedSearch)
+      item.subItems.flatMap((subItem, index) => {
+        const resultUrl =
+          typeof subItem.targetUrl === 'string' ? subItem.targetUrl.trim() : ''
+        const translatedName = translateMenuLabel(
+          subItem.name,
+          subItem.routeName
+        )
+        const matchesQuery =
+          subItem.name.toLocaleLowerCase().includes(normalizedSearch) ||
+          translatedName.toLocaleLowerCase().includes(normalizedSearch)
 
-          if (!resultUrl || !matchesQuery) return []
+        if (!resultUrl || !matchesQuery) return []
 
-          return [{
-            key: `submodule-${item.key}-${resultUrl}-${index}`,
-            name: translatedName,
-            parentName: translateMenuLabel(item.name),
-            url: resultUrl,
-          }]
-        })
-      )
+        return [{
+          key: `submodule-${item.key}-${resultUrl}-${index}`,
+          name: translatedName,
+          parentName: translateMenuLabel(item.name),
+          url: resultUrl,
+        }]
+      })
+    )
     : []
 
   const openSearchResult = (result: (typeof searchResults)[number]) => {
@@ -449,8 +452,8 @@ const Sidebar: React.FC<Props> = ({
           )}
         </div>
       ) : (
-      <div className="flex-1 mt-4 px-2 overflow-y-auto space-y-1">
-        {visibleNavLinks.map((item) => {
+        <div className="flex-1 mt-4 px-2 overflow-y-auto space-y-1">
+          {visibleNavLinks.map((item) => {
             const hasSubItems = item.subItems.length > 0
             const isOpenSection = activeSection === item.key
             const hasActiveChild = item.subItems.some(
@@ -619,7 +622,7 @@ const Sidebar: React.FC<Props> = ({
               </div>
             )
           })}
-      </div>
+        </div>
       )}
 
       {isOpen && (

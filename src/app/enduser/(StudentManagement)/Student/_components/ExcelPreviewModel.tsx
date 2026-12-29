@@ -11,9 +11,17 @@ const ExcelPreviewModal = ({
 }: ExcelPreviewModalProps) => {
   if (!show) return null;
 
-  const headers = previewData.length > 0
+  const previewHeaders = previewData.length > 0
     ? Object.keys(previewData[0])
     : [];
+
+  const hasSectionHeader = previewHeaders.some(
+    (header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "section"
+  );
+
+  const headers = hasSectionHeader
+    ? previewHeaders
+    : [...previewHeaders, "Section"];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3">

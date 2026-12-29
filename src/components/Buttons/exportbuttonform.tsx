@@ -1,5 +1,5 @@
 import { JSX, useState } from 'react'
-import { X } from 'lucide-react'
+import { Printer, X } from 'lucide-react'
 import exportFile from '../../../public/assets/export.png'
 import { DownloadTemplateCSV } from './CSVButton'
 import { ExportExcelButton } from './ExportExcelbutton'
@@ -9,15 +9,20 @@ type Props = {
   data?: JSX.Element
   excelData?: JSX.Element
   onExcelExport?: () => void
+  onOpen?: () => void
+  onPrint?: () => void
 }
-const ExportButtonForm = ({ data, excelData, file }: Props) => {
+const ExportButtonForm = ({ data, excelData, file, onOpen, onPrint }: Props) => {
   const [showModal, setShowModal] = useState(false)
 
   return (
     <div>
       <div className="tooltip">
         <button
-          onClick={() => setShowModal(true)}
+          onClick={() => {
+            onOpen?.()
+            setShowModal(true)
+          }}
           className=" text-white rounded-md !text-xs font-bold !bg-teal-500 !p-[0.4rem] mx"
         >
           <img
@@ -42,12 +47,26 @@ const ExportButtonForm = ({ data, excelData, file }: Props) => {
             </h2>
 
             <div className="flex justify-around items-center">
-              {file && (
+              {onPrint ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowModal(false)
+                    onPrint()
+                  }}
+                  className="cursor-pointer text-center transition-transform hover:scale-105"
+                >
+                  <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                    <Printer size={44} />
+                  </span>
+                  <p className="mt-2 font-medium">Print</p>
+                </button>
+              ) : file ? (
                 <div className="cursor-pointer text-center hover:scale-105 transition-transform">
                   <DownloadTemplateCSV file={file} />
                   <p className="mt-2 font-medium">Template</p>
                 </div>
-              )}
+              ) : null}
 
               <div className="cursor-pointer text-center hover:scale-105 transition-transform">
                 <PdfButton data={data} />

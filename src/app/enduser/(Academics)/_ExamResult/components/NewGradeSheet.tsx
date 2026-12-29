@@ -341,9 +341,8 @@ export default function NewGradeSheet({
     (Boolean(examResultId) && isExamResultLoading)
   const loadError = markSheetError || examResultError
   const subjectMarks = markSheet?.MarksWithGrades ?? []
-  const blankSubjectRows = subjectMarks.length
-    ? Math.max(0, 9 - subjectMarks.length)
-    : 0
+  const existingSubjectRows = Math.max(subjectMarks.length, 1)
+  const blankSubjectRows = Math.max(0, 10 - existingSubjectRows)
   const resultText = markSheet?.division
     ? `${markSheet.division}${markSheet.grade ? ` (Overall Grade: ${markSheet.grade})` : ''}`
     : markSheet?.grade
@@ -373,9 +372,10 @@ export default function NewGradeSheet({
             * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             html, body { margin: 0; padding: 0; background: #fff; }
             .report-card {
-              width: 204mm !important;
-              max-width: 204mm !important;
-              min-height: 291mm !important;
+              width: 200mm !important;
+              max-width: 200mm !important;
+              height: 284mm !important;
+              min-height: 284mm !important;
               margin: 0 auto !important;
               padding: 3mm !important;
               border: 2px solid #8b1e24 !important;
@@ -383,13 +383,15 @@ export default function NewGradeSheet({
               color: #111827 !important;
               background: #fff !important;
               font-family: "Times New Roman", serif !important;
+              break-inside: avoid;
+              page-break-inside: avoid;
             }
-            .sheet-inner { height: 284mm !important; min-height: 284mm !important; }
+            .sheet-inner { height: 277mm !important; min-height: 277mm !important; }
             thead { display: table-header-group; }
             tr { break-inside: avoid; page-break-inside: avoid; }
-            @page { size: A4 portrait; margin: 3mm; }
+            @page { size: A4 portrait; margin: 4mm; }
             @media print {
-              html, body { width: 204mm; margin: 0; padding: 0; }
+              html, body { width: 202mm; height: 289mm; margin: 0; padding: 0; }
             }
           </style>
         </head>

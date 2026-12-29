@@ -15,36 +15,48 @@ const DateConverter = ({ date }: Props) => {
 
     let newDate = "";
 
-    // Handle backend format: 7/14/2083 12:00:00 AM
-    if (date.includes("/")) {
-      const datePart = date.split(" ")[0];
-      const [month, day, year] = datePart.split("/");
+    try {
+      // Handle backend format: 7/14/2083 12:00:00 AM
+      if (date.includes("/")) {
+        const datePart = date.split(" ")[0];
+        const [month, day, year] = datePart.split("/");
 
-      if (!month || !day || !year) return "";
+        if (!month || !day || !year) return "";
 
-      newDate = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-    } else {
-      // Handle ISO format: YYYY-MM-DDTHH:mm:ss
-      newDate = date.split("T")[0];
-    }
+        newDate = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+      } else {
+        // Handle ISO format: YYYY-MM-DDTHH:mm:ss
+        newDate = date.split("T")[0];
+      }
 
-    const year = Number(newDate.split("-")[0]);
+      const year = Number(newDate.split("-")[0]);
 
-    if (!year || !newDate) return "";
+      if (!year || !newDate) return "";
 
-    if (isPrimaryBS) {
-      if (year >= 2000 && year <= 2050) {
-        return adToBs(newDate) || "";
+      if (isPrimaryBS) {
+        if (year >= 2000 && year <= 2050) {
+          try {
+            return adToBs(newDate) || newDate;
+          } catch {
+            return newDate;
+          }
+        }
+
+        return newDate;
+      }
+
+      if (year >= 1978 && year <= 2099) {
+        try {
+          return bsToAd(newDate) || newDate;
+        } catch {
+          return newDate;
+        }
       }
 
       return newDate;
+    } catch {
+      return date;
     }
-
-    if (year >= 2070 && year <= 3000) {
-      return bsToAd(newDate) || "";
-    }
-
-    return newDate;
   }, [date, isPrimaryBS]);
 
   if (!convertedDate) return null;

@@ -4,9 +4,6 @@ import axios from "axios";
 export const api = axios.create({
   baseURL: "",
   timeout: 30000,
-  headers: {
-    "Content-Type": "application/json",
-  },
 });
 
 api.interceptors.request.use(
@@ -37,6 +34,11 @@ api.interceptors.response.use(
   },
   (error) => {
     const axiosError = axios.isAxiosError(error) ? error : undefined;
+    const responseData =
+      axiosError?.response?.data &&
+      typeof axiosError.response.data !== "string"
+        ? JSON.stringify(axiosError.response.data)
+        : axiosError?.response?.data;
     console.error("[API Response Error]", {
       status: axiosError?.response?.status,
       url: axiosError?.config?.url,
@@ -44,7 +46,7 @@ api.interceptors.response.use(
         axiosError?.message ||
         (error instanceof Error ? error.message : "Unknown API response error"),
       code: axiosError?.code,
-      data: axiosError?.response?.data,
+      data: responseData,
     });
 
     return Promise.reject(error);

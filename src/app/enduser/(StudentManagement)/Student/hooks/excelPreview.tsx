@@ -69,11 +69,34 @@ export const useExcelPreview = () => {
         return
       }
 
-      // Validate required headers
-      const normalize = (value: string) =>
+      const normalizeKey = (value: string) =>
         value.toLowerCase().replace(/[^a-z0-9]/g, '')
 
-      const headers = Object.keys(rows[0]).map(normalize)
+      const rowsWithSection = rows.map((row) => {
+        const sectionKey = Object.keys(row).find((key) =>
+          ['section', 'sectionname', 'classsection', 'classsectionname'].includes(
+            normalizeKey(key)
+          )
+        )
+
+        if (sectionKey) {
+          if (sectionKey !== 'Section') {
+            return {
+              ...row,
+              Section: row[sectionKey],
+            }
+          }
+          return row
+        }
+
+        return {
+          ...row,
+          Section: null,
+        }
+      })
+
+      // Validate required headers
+      const headers = Object.keys(rowsWithSection[0]).map(normalizeKey)
 
       const requiredHeaders = [
         'FullName',
@@ -86,7 +109,7 @@ export const useExcelPreview = () => {
       ]
 
       const missingHeaders = requiredHeaders.filter(
-        (header) => !headers.includes(normalize(header))
+        (header) => !headers.includes(normalizeKey(header))
       )
 
       if (missingHeaders.length) {
@@ -97,7 +120,7 @@ export const useExcelPreview = () => {
       }
 
       // Add auto-increment S.N
-      const numberedRows = rows.map((row, index) => ({
+      const numberedRows = rowsWithSection.map((row, index) => ({
         'S.N': index + 1,
         ...row,
       }))
